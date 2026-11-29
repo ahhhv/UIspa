@@ -37,7 +37,8 @@
       "css": [
         "theme.css",
         "content.css",
-        "discover.css"
+        "discover.css",
+        "immersive.css"
       ],
       "run_at": "document_start"
     },
@@ -65,7 +66,10 @@
         "media.js",
         "favorites.js",
         "discover.js",
-        "trailer.js"
+        "trailer.js",
+        "ratings.js",
+        "plex-search.js",
+        "spotlight.js"
       ],
       "run_at": "document_idle"
     }

@@ -71,7 +71,8 @@
         backdrop: item.backdrop_path ? "https://image.tmdb.org/t/p/w1280" + item.backdrop_path : null,
         trailer: trailers[0] || null,
         trailers,
-        url: `https://www.themoviedb.org/${kind}/${item.id}`
+        url: `https://www.themoviedb.org/${kind}/${item.id}`,
+        vote: item.vote_count ? { avg: item.vote_average, n: item.vote_count } : null
       };
     }
     mem.set(id, { at: Date.now(), data });

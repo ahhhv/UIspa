@@ -125,3 +125,7 @@ textarea { resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, m
 #tmdbStatus.err { color: #ff9a92; }
 #sec-discover h3 { margin: 26px 0 6px; font-size: 16px; }
 #sec-discover select { max-width: 420px; }
+#omdbStatus { margin-top: 10px; font-size: 14px; min-height: 1.5em; }
+#omdbStatus.ok { color: #7ee787; }
+#omdbStatus.err { color: #ff9a92; }
+#sec-keys h3 { margin: 26px 0 6px; font-size: 16px; }

@@ -59,8 +59,8 @@
 
   // ------------------------------------------------------------ almacenamiento
   // discoverLater: [{ id, href, title, year, poster, rating, added }] · discoverNope: { id: { title, year, poster, t } }
-  // discoverPrefs: { genre, minRating, minYear, always: "" | "now" | "later" | "open" }
-  let later = [], nope = {}, prefs = { genre: "", minRating: 0, minYear: 0, always: "" }, qpref = null;
+  // discoverPrefs: { genre, minRating, minYear, usePlex, includeOwned, always: "" | "now" | "later" | "open" }
+  let later = [], nope = {}, prefs = { genre: "", minRating: 0, minYear: 0, usePlex: true, includeOwned: false, always: "" }, qpref = null;
   async function loadStore() {
     const r = await api.storage.local.get(["discoverLater", "discoverNope", "discoverPrefs", "qualityPref", "discoverUndo"]);
     if (!undoList.length && Array.isArray(r.discoverUndo)) undoList = r.discoverUndo.filter((x) => x?.d?.href);
@@ -124,13 +124,16 @@
     taste = t;
   }
   const owned = (d) => taste?.owned.has(norm(d.title) + "|" + (Number(d.year) || 0));
+  // tus gustos, solo si «Según mi Plex» está encendido
+  const myTaste = () => (prefs.usePlex === false ? null : taste);
+  const libItem = (d) => taste?.index?.get(norm(d.title) + "|" + (Number(d.year) || 0)) || null;
 
   // Puntuación de cada carta: tus gustos (géneros, director, década, nota) y,
   // sobre todo, si se parece a películas tuyas.
   const dirsOf = (d) => String(d.director || "").split(/\s*,\s*|\s+y\s+/).map((x) => norm(x)).filter(Boolean);
   const genresOf = (d) => new Set((d.allGenres?.length ? d.allGenres : d.genres || []).map(canon));
   function judge(d) {
-    const T = taste || { genres: {}, directors: {}, decades: {} };
+    const T = myTaste() || { genres: {}, directors: {}, decades: {} };
     let base = 0;
     for (const c of genresOf(d)) if (T.genres[c]) base += T.genres[c].share * 2;
     const dir = dirsOf(d).map((x) => T.directors[x]).find(Boolean);
@@ -146,7 +149,7 @@
   // las que comparten todos sus géneros y son de una época parecida.
   // Si Plex sabe lo que has visto, solo cuentan las vistas.
   function localSimilar(d) {
-    const T = taste;
+    const T = myTaste();
     if (!T?.lib?.length) return { sim: [], simKind: "" };
     const pool = T.anyWatched ? T.lib.filter((m) => m.watched) : T.lib;
     const ds = dirsOf(d);
@@ -172,7 +175,7 @@
   const tmdbQueue = [];
   let tmdbBusy = 0;
   function askTmdb(d) {
-    if (!taste?.tmdb || d.tmdbAsked) return;
+    if (!myTaste()?.tmdb || d.tmdbAsked) return;
     d.tmdbAsked = true;
     tmdbQueue.push(d);
     pumpTmdb();
@@ -218,8 +221,9 @@
     if (prefs.genre) list = list.filter((s) => s.name === prefs.genre);
     if (!list.length) return null;
     const weight = (s) => {
-      const g = taste?.genres[s.canon];
-      return (g ? g.share : taste?.configured ? 0.005 : 0.05) / (s.pages + 1);
+      const T = myTaste();
+      const g2 = T?.genres[s.canon];
+      return (g2 ? g2.share : T?.configured ? 0.005 : 0.05) / (s.pages + 1);
     };
     return list.sort((a, b) => weight(b) - weight(a))[0];
   }
@@ -248,7 +252,8 @@
   const isLater = (d) => later.some((x) => x.href === d.href || x.id === titleId(d.href));
   function acceptable(d) {
     const id = titleId(d.href);
-    if (!id || seen.has(id) || nope[id] || isLater(d) || d.type !== "movie" || owned(d)) return false;
+    if (!id || seen.has(id) || nope[id] || isLater(d) || d.type !== "movie") return false;
+    if (owned(d) && !prefs.includeOwned) return false;
     if (prefs.minRating && !(Number(d.rating) >= prefs.minRating)) return false;
     if (prefs.minYear && !(Number(d.year) >= prefs.minYear)) return false;
     return true;
@@ -262,7 +267,7 @@
       // (sin biblioteca no hay parecidas: basta con tener unas cuantas en cola, y
       // con biblioteca se buscan como mucho 4 páginas más para encontrarlas)
       const good = () => queue.filter((x) => x.sim.length).length;
-      const wantGood = () => !!taste?.lib?.length && good() < 6 && tries < 4;
+      const wantGood = () => !!myTaste()?.lib?.length && good() < 6 && tries < 4;
       let added = 0;
       while (tries < 12 && (queue.length < 8 || wantGood())) {
         tries++;
@@ -317,6 +322,12 @@
     const yearBox = h("div", { class: "hcm-disc-rates hcm-disc-years", role: "radiogroup", "aria-label": "Año desde" },
       years.map(([v, l]) => h("button", { type: "button", class: "hcm-disc-chip hcm-disc-year", "data-y": String(v),
         onclick: () => { prefs.minYear = v; savePrefs(); restart(); } }, l)));
+    // interruptores de la biblioteca
+    const sw = (key, label, title) => h("label", { class: "hcm-disc-switch", title },
+      h("input", { type: "checkbox", "data-k": key, onchange: (e) => { prefs[key] = e.target.checked; savePrefs(); restart(); } }), h("span", {}, label));
+    const plexBox = h("div", { class: "hcm-disc-switches" },
+      sw("usePlex", "Según mi Plex", "Las propuestas se basan en lo que tienes y has visto. Apagado: solo por nota y filtros"),
+      sw("includeOwned", "Incluir las que ya tengo", "Que también salgan películas que ya están en tu Plex o Jellyfin"));
     laterBtn = h("button", { type: "button", class: "hcm-disc-later", onclick: () => showLater() });
     notice = h("p", { class: "hcm-disc-notice", hidden: true });
     stage = h("div", { class: "hcm-disc-stage" });
@@ -327,7 +338,7 @@
         h("h1", {}, "🎲 ¿Qué veo esta noche?"),
         h("div", { class: "hcm-disc-spacer" }), laterBtn,
         h("button", { type: "button", class: "hcm-disc-close", title: "Cerrar (Esc)", onclick: () => close() }, "✕")),
-      h("div", { class: "hcm-disc-filters" }, genreSel, rateBox, yearBox),
+      h("div", { class: "hcm-disc-filters" }, genreSel, rateBox, yearBox, plexBox),
       notice, stage,
       h("div", { class: "hcm-disc-acts" },
         btn("hcm-disc-back-btn", "↶", "Atrás", "Retroceso", () => undo()),
@@ -344,6 +355,11 @@
     if (bb) { bb.disabled = !undoList.length; bb.title = undoList.length ? `Volver a «${undoList[undoList.length - 1].d.title}»` : "No hay nada a lo que volver"; }
     $$(".hcm-disc-chip:not(.hcm-disc-year)", view).forEach((b) => b.classList.toggle("hcm-on", Number(b.dataset.v) === Number(prefs.minRating || 0)));
     $$(".hcm-disc-year", view).forEach((b) => b.classList.toggle("hcm-on", Number(b.dataset.y) === Number(prefs.minYear || 0)));
+    $$(".hcm-disc-switch input", view).forEach((x) => {
+      x.checked = x.dataset.k === "usePlex" ? prefs.usePlex !== false : !!prefs[x.dataset.k];
+      x.disabled = !taste?.configured;
+      x.closest("label").classList.toggle("hcm-off", !taste?.configured);
+    });
   }
 
   function card(d) {
@@ -359,6 +375,7 @@
           (d.genres || []).length ? h("span", {}, d.genres.join(" · ")) : null,
           d.director ? h("span", { class: "hcm-disc-dir" }, "Dir. " + d.director) : null),
         whyBox(d),
+        (() => { const m = owned(d) && libItem(d); return m ? h("span", { class: "hcm-disc-own" }, m.watched ? "● Ya la has visto" : `● Ya la tienes en ${taste?.servers?.[0] || "tu biblioteca"}`) : null; })(),
         d.synopsis ? h("p", { class: "hcm-disc-syn" }, d.synopsis) : null,
         q ? h("span", { class: "hcm-disc-q" + (pref ? " hcm-on" : "") }, (pref ? "★ Tu calidad: " : "Calidad: ") + q) : null),
       h("div", { class: "hcm-disc-stamp" }));
@@ -390,7 +407,7 @@
   function paint() {
     if (!view) return;
     paintHead();
-    notice.hidden = !!taste?.configured;
+    notice.hidden = !!taste?.configured || !taste;
     if (!taste?.configured) notice.textContent = "Conecta Plex o Jellyfin en los ajustes de UIspa para que te proponga según lo que ves. Mientras, te enseño las películas por nota.";
     if (current && stage.querySelector(".hcm-disc-card:not(.hcm-out)")?.__d === current) return;
     stage.querySelectorAll(".hcm-disc-card:not(.hcm-out), .hcm-disc-empty, .hcm-disc-back").forEach((x) => x.remove());
@@ -704,6 +721,26 @@
     if (location.hash === "#que-veo") window.history.replaceState(null, "", location.pathname + location.search);
     document.title = document.title.replace(/^¿Qué veo esta noche\? · /, "");
   }
+  // Para la fila «Se parece a lo que ves» del diseño Inmersivo: de una lista de
+  // títulos, las películas que no tienes y que se parecen a las tuyas
+  let tasteP = null;
+  globalThis.__uispaLikeYours = async (list) => {
+    if (!taste) { tasteP = tasteP || loadTaste(); await tasteP; }
+    if (!taste?.lib?.length) return { items: [] };
+    const out = [];
+    const count = new Map();
+    for (const d of list) {
+      if (d.type !== "movie" || owned(d)) continue;
+      const j = judge(d);
+      if (!j.sim.length || j.simKind === "genre" && j.sim.length < 2) continue;
+      out.push({ ...d, score: j.base + (j.simKind === "dir" ? 2 : 1) });
+      for (const m of j.sim.slice(0, 2)) count.set(m.title, (count.get(m.title) || 0) + 1);
+    }
+    out.sort((a, b) => b.score - a.score);
+    const top = [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([t]) => t);
+    return { items: out.slice(0, 20), because: top.length ? top.join(" y ") : "" };
+  };
+
   const sync = () => (location.hash === "#que-veo" ? show() : close());
   addEventListener("hashchange", sync);
   sync();

@@ -1,6 +1,6 @@
 // UIspa · tráiler en la ficha.
 //   · Botón «▶ Ver tráiler» en la cabecera de la ficha.
-//   · Con tu clave de TMDB (ajustes → «🎲 Qué veo esta noche»): la cabecera usa una
+//   · Con tu clave de TMDB (ajustes → «🎬 Tráileres y notas»): la cabecera usa una
 //     imagen horizontal de fondo y el tráiler se ve encima de la página, en español
 //     si lo hay y si no en versión original.
 //   · Sin clave: el botón abre la búsqueda del tráiler en YouTube.
@@ -117,11 +117,25 @@
     x.focus();
   }
 
+  // Desde el «▶ Ver tráiler» del diseño Inmersivo (dirección …#trailer): se abre solo
+  const wantsTrailer = location.hash === "#trailer";
+  if (wantsTrailer) history.replaceState(null, "", location.pathname + location.search);
+  let autoDone = false;
+  const autoPlay = () => {
+    if (!wantsTrailer || autoDone) return;
+    autoDone = true;
+    const list = tmdb?.trailers?.length ? tmdb.trailers : tmdb?.trailer ? [tmdb.trailer] : [];
+    if (list.length) play(list);
+    else { btn.scrollIntoView({ block: "center" }); btn.classList.add("hcm-pulse"); btn.focus(); }   // sin TMDB: el botón, a la vista
+  };
+  if (wantsTrailer) setTimeout(autoPlay, 2500);
+
   // TMDB (si hay clave): imagen horizontal de fondo y el tráiler exacto
   api?.runtime?.sendMessage({ action: "tmdb-info", query: { imdb: info.imdb, title: info.originalTitle || info.title, year: info.year, type: info.type } })
     ?.then?.((r) => {
-      if (!r?.configured || !r.found) return;
+      if (!r?.configured || !r.found) { autoPlay(); return; }
       tmdb = r;
+      autoPlay();
       if (r.trailer?.key || r.trailers?.length) {
         btn.title = "Ver el tráiler aquí mismo";
         if ((r.trailers?.[0] || r.trailer).lang !== "es") btn.append(" ", el("small", "", "V.O."));
@@ -138,5 +152,5 @@
         };
         img.src = r.backdrop;
       }
-    }, () => {});
+    }, () => autoPlay());
 })();

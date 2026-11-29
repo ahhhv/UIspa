@@ -385,10 +385,11 @@ const uiNav = (() => {
       { id: "remota", label: "Descarga remota", sec: "sec-amule", dot: (s) => !!s.amUrl }
     ] },
     { id: "favoritos", label: "⭐ Favoritos", secs: ["sec-favs"] },
-    { id: "queveo", label: "🎲 Qué veo esta noche", secs: ["sec-discover"], dot: (s) => !!s.tmdbKey }
+    { id: "queveo", label: "🎲 Qué veo esta noche", secs: ["sec-discover"] },
+    { id: "claves", label: "🎬 Tráileres y notas", secs: ["sec-keys"], dot: (s) => !!(s.tmdbKey || s.omdbKey) }
   ];
   TABS[2].dot = (s) => TABS[2].subs.some((x) => x.dot?.(s));
-  const KEYS = ["plexUrl", "plexToken", "jfUrl", "jfKey", "dsUrl", "dsUser", "dsPass", "amUrl", "tmdbKey"];
+  const KEYS = ["plexUrl", "plexToken", "jfUrl", "jfKey", "dsUrl", "dsUser", "dsPass", "amUrl", "tmdbKey", "omdbKey"];
   let cur = "apariencia", sub = "local";
 
   const mk = (label, onclick) => {
@@ -952,6 +953,33 @@ const uiNav = (() => {
     $("tmdbKey").value = "";
     api.runtime.sendMessage({ action: "tmdb-reset" }).catch(() => {});
     try { await api.permissions.remove({ origins: ["https://api.themoviedb.org/*"] }); } catch (_) {}
+    say("Clave quitada.");
+  });
+}
+
+// ------------------------------------------------------------ OMDb
+{
+  const say = (msg, cls = "") => { const st = $("omdbStatus"); st.className = cls; st.textContent = msg; };
+  api.storage.local.get("omdbKey").then(({ omdbKey }) => {
+    $("omdbKey").value = omdbKey || "";
+    if (omdbKey) say("OMDb configurado.", "ok");
+  });
+  $("omdbSave").addEventListener("click", async () => {
+    const key = $("omdbKey").value.trim();
+    if (!key) { say("Pega primero tu clave de OMDb.", "err"); return; }
+    let granted = false;
+    try { granted = await api.permissions.request({ origins: ["https://www.omdbapi.com/*"] }); } catch (_) {}
+    if (!granted) { say("Sin el permiso para acceder a omdbapi.com no se puede usar OMDb.", "err"); return; }
+    say("Probando…");
+    const r = await api.runtime.sendMessage({ action: "omdb-test", key }).catch((e) => ({ ok: false, error: e.message }));
+    if (!r?.ok) { say("No funciona: " + (r?.error || "error desconocido"), "err"); return; }
+    await api.storage.local.set({ omdbKey: key });
+    say("¡Funciona! Guardado. Recarga las fichas de Hispashare que tengas abiertas.", "ok");
+  });
+  $("omdbRemove").addEventListener("click", async () => {
+    await api.storage.local.remove(["omdbKey", "omdbCache"]);
+    $("omdbKey").value = "";
+    try { await api.permissions.remove({ origins: ["https://www.omdbapi.com/*"] }); } catch (_) {}
     say("Clave quitada.");
   });
 }

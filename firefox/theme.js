@@ -221,7 +221,7 @@
       h("div", { class: "hcm-look-label" }, "Tema"),
       h("div", { class: "hcm-seg" }, opt("theme", "dark", "Oscuro"), opt("theme", "light", "Claro"), opt("theme", "auto", "Automático")),
       h("div", { class: "hcm-look-label" }, "Diseño"),
-      h("div", { class: "hcm-seg hcm-seg-wrap" }, opt("layout", "grid", "Rejilla"), opt("layout", "streaming", "Streaming"), opt("layout", "list", "Lista"), opt("layout", "magazine", "Revista")),
+      h("div", { class: "hcm-seg hcm-seg-wrap" }, opt("layout", "grid", "Rejilla"), opt("layout", "streaming", "Streaming"), opt("layout", "list", "Lista"), opt("layout", "magazine", "Revista"), opt("layout", "immersive", "Inmersivo")),
       h("div", { class: "hcm-look-label" }, "Carátulas"),
       h("div", { class: "hcm-seg" }, opt("size", "s", "Pequeñas"), opt("size", "m", "Medianas"), opt("size", "l", "Grandes")),
       h("div", { class: "hcm-look-label" }, "Título y datos"),
@@ -273,7 +273,7 @@
       sortForm);
 
     const grid = h("div", { class: "hcm-grid" });
-    const view = makeView(grid);
+    const view = makeView(grid, toolbar);
     rows.forEach((tr) => view.add(rowData(tr)));
     // filtro rápido entre el título y la ordenación
     toolbar.firstChild.after(view.chips);
@@ -291,7 +291,7 @@
   // Rejilla (tarjetas), Streaming (destacado y filas por tipo), Lista compacta y
   // Revista. Todos los elementos son a.hcm-card con .poster-wrapper, data-type y
   // data-last, para que los favoritos (estrella, fechas) funcionen igual.
-  const LAYOUTS = ["grid", "streaming", "list", "magazine"];
+  const LAYOUTS = ["grid", "streaming", "list", "magazine", "immersive"];
   const layoutOf = () => (LAYOUTS.includes(look.layout) ? look.layout : "grid");
   const TYPE_ORDER = [["series", "Series"], ["movie", "Películas"], ["doc", "Documentales"], ["music", "Música"]];
 
@@ -301,7 +301,7 @@
       title: `${d.title}${d.year ? " (" + d.year + ")" : ""}` },
       h("div", { class: "poster-wrapper" }, d.poster ? h("img", { class: "poster-img", src: d.poster, alt: "", loading: "lazy" }) : null, posterKids),
       bodyKids);
-    a.__uispa = { title: d.title, year: d.year, type, tag: d.tag, genres: d.genres || [], rating: d.rating, poster: d.poster };
+    a.__uispa = { title: d.title, year: d.year, type, tag: d.tag, genres: d.genres || [], rating: d.rating, poster: d.poster, quality: d.quality || "" };
     return a;
   }
   const ratingBadge = (d, cls) => d.rating ? h("span", { class: cls + (ratingClass(+d.rating) ? " " + ratingClass(+d.rating) : "") }, "★ " + d.rating) : null;
@@ -377,9 +377,182 @@
   const FILTERS = [["all", "Todo"], ["movie", "Películas"], ["series", "Series"], ["doc", "Documentales"], ["music", "Música"]];
   const typeKey = (d) => (TYPE_TEXT[d.type] ? d.type : "movie");
 
-  function makeView(grid) {
+  // ------------------------------------------------------------ diseño Inmersivo
+  // Arriba, los destacados en un carrusel 3D que tiñe la cabecera con los colores
+  // de su carátula; en la portada, filas («Novedades», «★ En tu calidad», «Se
+  // parece a lo que ves»); y debajo, todo en rejilla con el filtro y el orden.
+  // Colores de una carátula: [principal, secundario] en CSS, o null
+  const ambCache = new Map();
+  function ambient(src) {
+    if (!src) return Promise.resolve(null);
+    if (ambCache.has(src)) return ambCache.get(src);
+    const p = new Promise((ok) => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const W = 24, H = 36, c = document.createElement("canvas");
+          c.width = W; c.height = H;
+          const x = c.getContext("2d", { willReadFrequently: true });
+          x.drawImage(img, 0, 0, W, H);
+          const d = x.getImageData(0, 0, W, H).data;
+          const part = (y0, y1) => {
+            let hx = 0, hy = 0, sw = 0, ss = 0;
+            for (let y = y0; y < y1; y++) for (let i = 0; i < W; i++) {
+              const k = (y * W + i) * 4, r = d[k] / 255, g = d[k + 1] / 255, b = d[k + 2] / 255;
+              const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, dl = mx - mn;
+              if (!dl) continue;
+              const sat = dl / (1 - Math.abs(2 * l - 1) || 1);
+              const hue = mx === r ? ((g - b) / dl + 6) % 6 : mx === g ? (b - r) / dl + 2 : (r - g) / dl + 4;
+              const w = Math.max(0.02, sat * (1 - Math.abs(l - 0.5) * 1.6));
+              hx += Math.cos(hue / 6 * 2 * Math.PI) * w; hy += Math.sin(hue / 6 * 2 * Math.PI) * w; sw += w; ss += sat * w;
+            }
+            if (!sw) return null;
+            return { h: Math.round(((Math.atan2(hy, hx) / (2 * Math.PI)) * 360 + 360) % 360), s: ss / sw };
+          };
+          const a = part(0, H / 2) || { h: 25, s: .5 }, b = part(H / 2, H) || a;
+          const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+          ok([`hsl(${a.h} ${Math.round(clamp(a.s * 1.2, .35, .75) * 100)}% 44%)`, `hsl(${b.h} ${Math.round(clamp(b.s, .3, .6) * 100)}% 24%)`]);
+        } catch (_) { ok(null); }  // imagen de otro dominio: sin color
+      };
+      img.onerror = () => ok(null);
+      img.src = src;
+    });
+    ambCache.set(src, p);
+    return p;
+  }
+  const setAmbient = (el, src) => ambient(src).then((c) => {
+    if (!c) return;
+    el.style.setProperty("--amb", c[0]);
+    el.style.setProperty("--amb2", c[1]);
+  });
+
+  // Carrusel 3D de destacados (◀ ▶, clic en los de los lados o pasa solo cada 9 s)
+  function coverflow(items) {
+    let i = 0, timer = 0, hover = false;
+    const info = h("div", { class: "hcm-cf-info" });
+    const flow = h("div", { class: "hcm-cf-flow" });
+    const dots = h("div", { class: "hcm-cf-dots" });
+    const sec = h("section", { class: "hcm-imm-hero" }, h("div", { class: "hcm-imm-amb" }),
+      h("div", { class: "hcm-imm-in" }, info, flow, dots,
+        h("button", { type: "button", class: "hcm-cf-arrow hcm-cf-prev", title: "Anterior", "aria-label": "Anterior", onclick: () => go(i - 1) }, "‹"),
+        h("button", { type: "button", class: "hcm-cf-arrow hcm-cf-next", title: "Siguiente", "aria-label": "Siguiente", onclick: () => go(i + 1) }, "›")));
+    const cards = items.map((d, k) => {
+      const c = h("a", { class: "hcm-cf-card", href: d.href, title: d.title, onclick: (e) => { if (k !== i) { e.preventDefault(); go(k); } } },
+        h("img", { src: d.poster, alt: "", draggable: "false" }));
+      flow.append(c);
+      dots.append(h("button", { type: "button", "aria-label": `Destacado ${k + 1}: ${d.title}`, onclick: () => go(k) }));
+      return c;
+    });
+    function paint() {
+      cards.forEach((c, k) => {
+        let o = k - i;
+        if (o > items.length / 2) o -= items.length;
+        if (o < -items.length / 2) o += items.length;
+        const a = Math.abs(o);
+        c.style.transform = o ? `translateX(${o * 112 + Math.sign(o) * 70}px) translateZ(${-150 - a * 40}px) rotateY(${-Math.sign(o) * 50}deg)` : "translateZ(40px)";
+        c.style.zIndex = String(20 - a);
+        c.style.opacity = a > 3 ? "0" : "1";
+        c.style.filter = o ? `brightness(${1 - a * 0.18})` : "";
+        c.classList.toggle("hcm-on", !o);
+        c.tabIndex = o ? -1 : 0;
+      });
+      [...dots.children].forEach((b, k) => b.classList.toggle("hcm-on", k === i));
+      const d = items[i];
+      info.replaceChildren(
+        h("div", { class: "hcm-cf-eyebrow" }, [d.badge ? "Novedad de " + d.badge : "Destacado", TYPE_TEXT[typeKey(d)]].filter(Boolean).join(" · ")),
+        h("a", { class: "hcm-cf-title", href: d.href }, d.title),
+        h("div", { class: "hcm-cf-meta" }, ratingBadge(d, "hcm-cf-score"), d.year ? h("span", {}, d.year) : null,
+          d.allGenres?.length ? h("span", {}, d.allGenres.slice(0, 3).join(", ")) : null, d.tag ? h("span", { class: "tag-status" }, d.tag) : null),
+        d.synopsis ? h("p", { class: "hcm-cf-plot" }, d.synopsis) : null,
+        h("div", { class: "hcm-cf-acts" },
+          h("a", { class: "hcm-cf-btn hcm-cf-main", href: d.href + "#trailer" }, "▶ Ver tráiler"),
+          h("a", { class: "hcm-cf-btn", href: d.href }, "Ver ficha")));
+      setAmbient(sec, d.poster);
+    }
+    function go(k) { i = (k + items.length) % items.length; paint(); restart(); }
+    function restart() { clearInterval(timer); timer = setInterval(() => { if (!hover && !document.hidden && sec.isConnected) go(i + 1); else if (!sec.isConnected) clearInterval(timer); }, 9000); }
+    sec.addEventListener("pointerenter", () => (hover = true));
+    sec.addEventListener("pointerleave", () => (hover = false));
+    sec.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") { e.preventDefault(); go(i - 1); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); go(i + 1); }
+    });
+    paint();
+    restart();
+    return sec;
+  }
+
+  // Calidad preferida (para la fila «★ En tu calidad»)
+  let immPref = null, immPrefReady = false;
+  const immPrefWait = [];
+  try {
+    ext?.storage?.local.get("qualityPref").then((r) => {
+      immPref = r?.qualityPref || null;
+      immPrefReady = true;
+      immPrefWait.splice(0).forEach((fn) => fn());
+    }, () => {});
+  } catch (_) {}
+  const inMyQuality = (d) => !!(d.quality && immPref && matchesPref(qualityOf(d.quality), immPref));
+
+  function buildImmersive(grid, list, toolbar) {
+    const home = location.pathname === "/" && !/[?&](view|q|genre|page)=/.test(location.search);
+    const featured = list.filter((d) => d.poster && d.synopsis).slice(0, 7);
+    const parts = [];
+    if (featured.length >= 3) parts.push(coverflow(featured));
+    let qRow = null, simRow = null;
+    if (home) {
+      const nRow = stripRow("Novedades");
+      list.slice(0, 20).forEach((d) => nRow.strip.append(buildCard(d)));
+      nRow.count.textContent = "lo último publicado";
+      parts.push(nRow.sec);
+      qRow = stripRow("★ En tu calidad");
+      qRow.count.textContent = "las que encajan con tu calidad preferida";
+      const row = qRow;
+      const fillQ = () => {
+        list.filter(inMyQuality).forEach((d) => row.strip.append(buildCard(d)));
+        row.sec.hidden = !row.strip.children.length;
+        requestAnimationFrame(row.arrows);
+      };
+      row.sec.hidden = true;
+      if (immPrefReady) fillQ(); else immPrefWait.push(fillQ);
+      parts.push(qRow.sec);
+      // «Se parece a lo que ves»: lo calcula ¿Qué veo esta noche? con tu biblioteca
+      simRow = stripRow("Se parece a lo que ves");
+      simRow.sec.hidden = true;
+      parts.push(simRow.sec);
+      let tries = 0;
+      const fillSim = async () => {
+        const fn = globalThis.__uispaLikeYours;
+        if (!fn) { if (tries++ < 20) setTimeout(fillSim, 300); return; }
+        const res = await fn(list).catch(() => null);
+        if (!res?.items?.length || !simRow.sec.isConnected) return;
+        res.items.forEach((d) => simRow.strip.append(buildCard(d)));
+        simRow.count.textContent = res.because ? "porque has visto " + res.because : "";
+        simRow.sec.hidden = false;
+        requestAnimationFrame(simRow.arrows);
+      };
+      setTimeout(fillSim, 0);
+    }
+    const all = h("div", { class: "hcm-grid hcm-layout-grid hcm-imm-grid" });
+    list.forEach((d) => all.append(buildCard(d)));
+    const sec = h("section", { class: "hcm-imm-all" }, toolbar, all);
+    parts.push(sec);
+    grid.append(...parts);
+    [qRow, simRow].forEach((r) => r && requestAnimationFrame(r.arrows));
+    return {
+      add(d) {
+        all.append(buildCard(d));
+        if (qRow && inMyQuality(d) && qRow.strip.children.length < 30) { qRow.strip.append(buildCard(d)); qRow.sec.hidden = false; requestAnimationFrame(qRow.arrows); }
+      }
+    };
+  }
+
+  function makeView(grid, toolbar = null) {
     const items = [];
-    let mode = null, rowsByType = null;
+    let mode = null, rowsByType = null, imm = null;
+    // Inmersivo: se pinta otra vez cuando ha llegado la primera página entera
+    // (los destacados y las filas salen de ella); lo que llega después se añade
+    let immFirst = true, immQueued = false;
     let filter = "all";
     try { filter = sessionStorage.getItem("uispa-filter") || "all"; } catch (_) {}
     if (!FILTERS.some(([k]) => k === filter)) filter = "all";
@@ -441,10 +614,15 @@
     function render() {
       mode = layoutOf();
       grid.className = "hcm-grid hcm-layout-" + mode;
+      // en Inmersivo la barra va dentro de «Todo»; en los demás, encima del listado
+      if (toolbar && mode !== "immersive" && toolbar.nextElementSibling !== grid) grid.before(toolbar);
       grid.textContent = "";
       rowsByType = {};
+      imm = null;
       const list = items.filter(match);
-      if (mode === "streaming") {
+      if (mode === "immersive") {
+        imm = buildImmersive(grid, list, toolbar);
+      } else if (mode === "streaming") {
         const top = list.find((d) => d.synopsis && d.poster) || list[0];
         if (top) grid.append(buildHero(top));
         list.forEach(streamAdd);
@@ -458,7 +636,11 @@
         items.push(d);
         if (mode === null) render();
         else if (match(d)) {
-          if (mode === "streaming") { if (!grid.querySelector(".hcm-stream-hero")) render(); else streamAdd(d); }
+          if (mode === "immersive") {
+            if (immFirst) { if (!immQueued) { immQueued = true; queueMicrotask(() => { immFirst = false; render(); }); } }
+            else imm?.add(d);
+          }
+          else if (mode === "streaming") { if (!grid.querySelector(".hcm-stream-hero")) render(); else streamAdd(d); }
           else grid.append(itemFor(d));
         }
         syncChips();
@@ -584,7 +766,7 @@
       title: `${d.title}${d.year ? " (" + d.year + ")" : ""}`
     }, h("div", { class: "poster-wrapper" }, posterKids));
     // datos para quien guarde la tarjeta (favoritos)
-    a.__uispa = { title: d.title, year: d.year, type, tag: d.tag, genres: d.genres || [], rating: d.rating, poster: d.poster };
+    a.__uispa = { title: d.title, year: d.year, type, tag: d.tag, genres: d.genres || [], rating: d.rating, poster: d.poster, quality: d.quality || "" };
     return a;
   }
   // Descubrir (discover.js) lee los listados y las fichas con estas mismas funciones
@@ -783,6 +965,7 @@
           cast,
           extLinks.length ? h("div", { class: "hcm-chips" }, extLinks) : null)));
     hero.querySelector(".hcm-hero-bg").style.backgroundImage = `url("${cover.src}")`;
+    setAmbient(hero, cover.src);
 
     main.append(hero);
 

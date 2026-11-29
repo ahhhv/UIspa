@@ -9,7 +9,7 @@ Extensión para **Chrome**, **Firefox** y **Safari** (experimental) que da a [Hi
 **Rediseño**
 - Tema oscuro, claro o automático (como el sistema), con una barra superior compacta: buscador, géneros, «Popular» y tu cuenta.
 - Portada y búsquedas en cuadrícula de carátulas, con el título, la nota, el año y los géneros sobre la propia carátula. El borde y la etiqueta de cada tarjeta indican el tipo con su color e icono (película, serie, documental o música), y las temporadas salen como etiqueta aparte («Temp. 1 a 4»). Las carátulas y el texto pueden ser pequeños, medianos o grandes.
-- Cuatro diseños para el listado: **Rejilla** de carátulas, **Streaming** (un título destacado arriba y una fila deslizable por tipo), **Lista** compacta (una línea por título) y **Revista** (carátula con la sinopsis al lado).
+- Cinco diseños para el listado: **Rejilla** de carátulas, **Streaming** (un título destacado arriba y una fila deslizable por tipo), **Lista** compacta (una línea por título), **Revista** (carátula con la sinopsis al lado) e **Inmersivo** (ver abajo).
 - Filtro rápido encima del listado: **Todo · Películas · Series · Documentales · Música**, con cuántos hay de cada tipo.
 - Scroll infinito: al llegar al final se cargan más títulos sin cambiar de página (se puede desactivar y volver a la paginación).
 - Ficha de cada título con la carátula grande, notas de IMDb y usuarios, ficha técnica, sinopsis (con los premios aparte, si los hay) y reparto, y los comentarios justo debajo.
@@ -108,7 +108,10 @@ Limitaciones en Safari: los botones de copiar funcionan igual que en los otros n
 Pulsa el botón ◐ de la barra superior de Hispashare (o ve a la pestaña **Apariencia** de los ajustes de UIspa) para elegir:
 
 - **Tema:** oscuro, claro o automático (sigue el de tu sistema).
-- **Diseño:** Rejilla, Streaming, Lista o Revista.
+- **Diseño:** Rejilla, Streaming, Lista, Revista o **Inmersivo**. El Inmersivo cambia toda la web:
+  - **Portada:** los destacados en un carrusel 3D que tiñe la cabecera con los colores de cada carátula (◀ ▶ o pasa solo), filas de «Novedades», «★ En tu calidad» y «Se parece a lo que ves» (según tu Plex o Jellyfin) y, debajo, todo en rejilla con el filtro y el orden.
+  - **Ficha:** la cabecera a todo lo ancho con el color de la carátula, y las secciones de debajo como paneles.
+  - **Buscador tipo Spotlight:** se abre con **/** desde cualquier página (o al pulsar en la caja de búsqueda) y da resultados mientras escribes, con si ya lo tienes en Plex y en qué calidad. ↑↓ para moverse, ↵ abre la ficha, Ctrl/⌘+↵ en otra pestaña.
 - **Calidad preferida:** marca resolución, origen y códec (o elige un preset: Apple TV, Smart TV, Fire TV, Chromecast, Shield, Kodi, móvil, NAS sin conversión por hardware, ahorrar espacio, equilibrado o máxima calidad) y en cada ficha se resaltan con «★ Tu calidad» las versiones que encajan.
 - **Carátulas:** pequeñas, medianas o grandes.
 - **Título y datos:** tamaño del texto de las tarjetas (pequeño, mediano o grande).
@@ -183,11 +186,19 @@ El botón **🎲 ¿Qué veo esta noche?** de la barra de Hispashare te propone p
 - Tus gustos salen de tu **Plex o Jellyfin**: géneros, directores y décadas de tus películas. Lo que has visto y lo que has puntuado alto cuenta más. Cada carta te dice a qué películas tuyas se parece («Se parece a Hero (2002) y Tigre y dragón (2000), que has visto»): con clave de TMDB, según sus recomendaciones; sin ella, las de tu biblioteca del mismo director o de los mismos géneros y época. Primero salen las que se parecen a algo tuyo.
 - Las cartas salen de todo el catálogo de películas de Hispashare, empezando por los géneros que más te gustan, y nunca te propone lo que ya tienes. Puedes filtrar por género, nota mínima y año (1990+, 2000+, 2010+ o 2020+).
 - **←** paso, **↑** favorito, **→** lo quiero (también arrastrando la carta con el ratón o el dedo). «Lo quiero» te deja descargarla ya eligiendo la calidad (NAS, descarga remota, eMule o copiar), guardarla en **📋 Para luego** o abrir la ficha. **↶ Atrás** (o Retroceso) vuelve a la carta anterior deshaciendo lo que hiciste con ella, tantas veces como quieras, aunque recargues la página. Si cierras sin descargar, la película vuelve.
+- Dos interruptores: **Según mi Plex** (apagado, las propuestas no se basan en tu biblioteca, solo en la nota y los filtros) e **Incluir las que ya tengo** (también salen películas que ya tienes, marcadas con «Ya la tienes» o «Ya la has visto»).
 - Las que pasas no vuelven a salir; en los ajustes (pestaña **🎲 Qué veo esta noche**) puedes verlas y recuperarlas, igual que la lista «Para luego».
 
-## Tráileres
+## Búsquedas: ¿lo tengo ya?
 
-Cada ficha tiene un botón **▶ Ver tráiler**. Sin configurar nada, busca el tráiler en YouTube. Con una clave gratuita de [TMDB](https://www.themoviedb.org/settings/api) (ajustes → **🎲 Qué veo esta noche**), la cabecera de la ficha usa una imagen horizontal de fondo y el tráiler se ve encima de la página, en español si lo hay.
+Con Plex o Jellyfin conectados, cada resultado de una búsqueda dice si ya lo tienes y en qué calidad («● En tu Plex · 1080p x265»), y si en Hispashare hay una versión mejor que la tuya, hasta tu calidad preferida («● En tu Plex en 720p · hay 1080p»). Solo en las búsquedas: en los listados serían demasiadas consultas a tu servidor.
+
+## Tráileres y valoraciones
+
+Cada ficha tiene un botón **▶ Ver tráiler**. Sin configurar nada, busca el tráiler en YouTube. En los ajustes (pestaña **🎬 Tráileres y notas**) puedes poner dos claves gratuitas y opcionales:
+
+- **[TMDB](https://www.themoviedb.org/settings/api):** la cabecera de la ficha usa una imagen horizontal de fondo, el tráiler se ve encima de la página (en español si lo hay; si YouTube bloquea uno en España, salta solo al siguiente) y se añade la nota de TMDB.
+- **[OMDb](https://www.omdbapi.com/apikey.aspx)** (1000 consultas al día): la nota de la crítica de **Rotten Tomatoes**, la de **Metacritic**, los votos de IMDb y los premios («🏆 Ganó 2 Óscar · 18 premios y 25 nominaciones»). En las series, un **mapa de calor** con la nota de IMDb de cada capítulo, temporada a temporada, con el mejor de cada una marcado. Las notas se guardan unos días para no gastar consultas.
 
 ## Privacidad
 
@@ -206,6 +217,7 @@ Cada ficha tiene un botón **▶ Ver tráiler**. Sin configurar nada, busca el t
 | `storage` | Guardar la configuración, la apariencia y los favoritos (en tu navegador o sincronizados con tu cuenta, según elijas) |
 | Acceso opcional a la dirección de tu servidor o NAS | Solo se pide si configuras Plex, Jellyfin, Synology o una descarga remota, y únicamente para esa dirección |
 | Acceso opcional a `api.themoviedb.org` | Solo si pones una clave de TMDB para los tráileres |
+| Acceso opcional a `www.omdbapi.com` | Solo si pones una clave de OMDb para las valoraciones |
 
 ## Estructura
 
@@ -232,6 +244,9 @@ Las tres versiones comparten el mismo código; solo cambian el manifiesto y el s
 | `favorites.js` | Favoritos: estrellas, fila de la portada y aviso de novedades |
 | `discover.js`, `discover.css` | ¿Qué veo esta noche? (cartas tipo Tinder) y estilos del tráiler |
 | `trailer.js`, `tmdb-bg.js` | Botón del tráiler en la ficha y conexión opcional con TMDB |
+| `ratings.js`, `omdb-bg.js` | Más valoraciones en la ficha (TMDB, Rotten Tomatoes, Metacritic, premios) y mapa de calor de capítulos (OMDb) |
+| `plex-search.js` | En las búsquedas, si ya lo tienes en Plex / Jellyfin y en qué calidad |
+| `immersive.css`, `spotlight.js` | Diseño Inmersivo y su buscador tipo Spotlight |
 | `setup-bg.js` | Abre el asistente de configuración al instalar |
 | `offscreen.html`, `offscreen.js` | Solo Chrome: copia al portapapeles desde segundo plano |
 | `options.html`, `options.js`, `options.css` | Página de ajustes y asistente de configuración |
