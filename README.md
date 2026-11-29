@@ -200,6 +200,13 @@ Cada ficha tiene un botón **▶ Ver tráiler**. Sin configurar nada, busca el t
 - **[TMDB](https://www.themoviedb.org/settings/api):** la cabecera de la ficha usa una imagen horizontal de fondo, el tráiler se ve encima de la página (en español si lo hay; si YouTube bloquea uno en España, salta solo al siguiente) y se añade la nota de TMDB.
 - **[OMDb](https://www.omdbapi.com/apikey.aspx)** (1000 consultas al día): la nota de la crítica de **Rotten Tomatoes**, la de **Metacritic**, los votos de IMDb y los premios («🏆 Ganó 2 Óscar · 18 premios y 25 nominaciones»). En las series, un **mapa de calor** con la nota de IMDb de cada capítulo, temporada a temporada, con el mejor de cada una marcado. Las notas se guardan unos días para no gastar consultas.
 
+## Copia de seguridad
+
+En los ajustes, pestaña **💾 Copia de seguridad**, puedes **exportar** toda la configuración de UIspa a un archivo e **importarla** en otro navegador u ordenador (de Chrome a Firefox, por ejemplo). Va todo: apariencia, calidad preferida, servidores, NAS (con la carpeta de cada serie y las recientes), descarga remota, favoritos y las listas de «¿Qué veo esta noche?».
+
+- Las contraseñas y claves (NAS, descarga remota, Plex, Jellyfin, TMDB y OMDb) solo van si marcas **Incluir contraseñas y claves**, y van sin cifrar: guarda ese archivo con cuidado. Si el archivo no las lleva, al importar se quedan las que ya tengas en ese navegador.
+- Importar **sustituye** la configuración, los favoritos y las listas de ese navegador por los del archivo. Después te pide con un clic los permisos para conectar con tus servidores.
+
 ## Privacidad
 
 - UIspa no recoge ni envía datos a ningún servidor propio ni de terceros. En Firefox lo declara así en su instalación (`data_collection_permissions: none`).

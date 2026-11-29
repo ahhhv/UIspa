@@ -386,7 +386,8 @@ const uiNav = (() => {
     ] },
     { id: "favoritos", label: "⭐ Favoritos", secs: ["sec-favs"] },
     { id: "queveo", label: "🎲 Qué veo esta noche", secs: ["sec-discover"] },
-    { id: "claves", label: "🎬 Tráileres y notas", secs: ["sec-keys"], dot: (s) => !!(s.tmdbKey || s.omdbKey) }
+    { id: "claves", label: "🎬 Tráileres y notas", secs: ["sec-keys"], dot: (s) => !!(s.tmdbKey || s.omdbKey) },
+    { id: "copia", label: "💾 Copia de seguridad", secs: ["sec-backup"] }
   ];
   TABS[2].dot = (s) => TABS[2].subs.some((x) => x.dot?.(s));
   const KEYS = ["plexUrl", "plexToken", "jfUrl", "jfKey", "dsUrl", "dsUser", "dsPass", "amUrl", "tmdbKey", "omdbKey"];
@@ -697,7 +698,7 @@ const uiNav = (() => {
       for (const i of inputs) if (i.checked) pref[i.dataset.q].push(i.value);
       return pref;
     };
-    const same = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
+    const same = (a = [], b = []) => a.length === b.length && a.every((x) => b.includes(x));
     const fits = (p, pref) => p && same(p.res, pref.res) && same(p.src, pref.src) && same(p.codec, pref.codec);
     // Varios presets coinciden (Smart TV, Fire TV, Chromecast…): se recuerda cuál elegiste
     let chosen = null;
@@ -981,5 +982,88 @@ const uiNav = (() => {
     $("omdbKey").value = "";
     try { await api.permissions.remove({ origins: ["https://www.omdbapi.com/*"] }); } catch (_) {}
     say("Clave quitada.");
+  });
+}
+
+// ------------------------------------------------------------ copia de seguridad
+// Archivo JSON con todo lo de storage.local (y storage.sync, donde pueden ir los
+// favoritos), menos las cachés. Las contraseñas y claves solo si se marca la casilla.
+{
+  const SECRETS = ["plexToken", "jfKey", "dsPass", "amPass", "tmdbKey", "omdbKey"];
+  const SKIP = (k) => /Cache$/.test(k);              // cachés: se rehacen solas
+  const say = (msg, cls = "") => { const st = $("bkStatus"); st.className = cls; st.textContent = msg; };
+  const version = api.runtime.getManifest().version;
+
+  $("bkExport").addEventListener("click", async () => {
+    const withSecrets = $("bkSecrets").checked;
+    const local = await api.storage.local.get(null);
+    let sync = {};
+    try { if (api.storage.sync) sync = await api.storage.sync.get(null); } catch (_) {}
+    for (const k of Object.keys(local)) if (SKIP(k) || (!withSecrets && SECRETS.includes(k))) delete local[k];
+    const data = { app: "UIspa", version, exported: new Date().toISOString(), secrets: withSecrets, local, sync };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `uispa-config-${new Date().toISOString().slice(0, 10)}${withSecrets ? "-con-claves" : ""}.json`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    const favs = Object.keys(local).concat(Object.keys(sync)).filter((k) => k.startsWith("fav:")).length;
+    say(`Exportado${withSecrets ? " con contraseñas y claves" : " sin contraseñas ni claves"} (${favs === 1 ? "1 favorito" : favs + " favoritos"}).`, "ok");
+  });
+
+  $("bkImport").addEventListener("click", () => $("bkFile").click());
+  let pending = [];
+  $("bkFile").addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    let data;
+    try { data = JSON.parse(await file.text()); } catch (_) { say("Ese archivo no es una copia de UIspa (no se puede leer).", "err"); return; }
+    if (data?.app !== "UIspa" || typeof data.local !== "object") { say("Ese archivo no es una copia de UIspa.", "err"); return; }
+    const when = data.exported ? new Date(data.exported).toLocaleString("es-ES", { dateStyle: "medium", timeStyle: "short" }) : "fecha desconocida";
+    if (!confirm(`¿Sustituir toda la configuración de UIspa de este navegador por la de la copia (${when}, UIspa ${data.version || "?"})?\n\nSe cambian los ajustes, los favoritos y las listas por los del archivo.`)) return;
+    try {
+      const now = await api.storage.local.get(null);
+      const keep = {};
+      for (const k of Object.keys(now)) if (SKIP(k)) keep[k] = now[k];
+      // sin claves en el archivo, se quedan las de este navegador
+      if (!data.secrets) for (const k of SECRETS) if (now[k] != null) keep[k] = now[k];
+      const local = { ...data.local };
+      for (const k of Object.keys(local)) if (SKIP(k)) delete local[k];
+      await api.storage.local.clear();
+      await api.storage.local.set({ ...local, ...keep });
+      if (api.storage.sync) {
+        try { await api.storage.sync.clear(); if (data.sync && Object.keys(data.sync).length) await api.storage.sync.set(data.sync); }
+        catch (_) { /* sin sincronización: los favoritos van en local */ }
+      }
+      api.runtime.sendMessage({ action: "tmdb-reset" }).catch(() => {});
+    } catch (err) { say("No se ha podido importar: " + err.message, "err"); return; }
+
+    // permisos de las direcciones de la copia (hay que darlos con un clic)
+    const s = await api.storage.local.get(null);
+    const origins = new Set();
+    for (const k of ["plexUrl", "jfUrl", "dsUrl", "amUrl"]) if (s[k]) { try { origins.add(hostPattern(s[k])); } catch (_) {} }
+    if (s.tmdbKey) origins.add("https://api.themoviedb.org/*");
+    if (s.omdbKey) origins.add("https://www.omdbapi.com/*");
+    pending = [];
+    for (const o of origins) { try { if (!(await api.permissions.contains({ origins: [o] }))) pending.push(o); } catch (_) { pending.push(o); } }
+    const note = data.secrets ? "" : " Las contraseñas y claves no venían en el archivo: se han quedado las que ya tenías.";
+    if (pending.length) {
+      say(`Copia importada.${note} Falta darle permiso a UIspa para conectar con ${pending.map((o) => o.replace(/^\w+:\/\/|\/\*$/g, "")).join(", ")}.`, "ok");
+      $("bkPermsBox").hidden = false;
+    } else {
+      say(`Copia importada.${note} Recargando los ajustes…`, "ok");
+      setTimeout(() => location.reload(), 1500);
+    }
+  });
+  $("bkPerms").addEventListener("click", async () => {
+    let ok = false;
+    try { ok = await api.permissions.request({ origins: pending }); } catch (_) {}
+    if (!ok) { say("Sin esos permisos, UIspa no podrá conectar con tus servidores. Puedes darlos luego en cada pestaña.", "err"); return; }
+    $("bkPermsBox").hidden = true;
+    say("Permisos dados. Recargando los ajustes…", "ok");
+    setTimeout(() => location.reload(), 1200);
   });
 }

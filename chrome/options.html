@@ -384,6 +384,30 @@
     <p class="muted small">La clave se guarda solo en este navegador y únicamente se envía a OMDb. Las notas se guardan unos días para no gastar consultas.</p>
   </section>
 
+  <section id="sec-backup">
+    <h2>Copia de seguridad</h2>
+    <p class="muted">Guarda toda la configuración de UIspa en un archivo para pasarla a otro navegador u ordenador (de Chrome a Firefox, por ejemplo) o para tenerla a salvo.</p>
+
+    <h3>Exportar</h3>
+    <p class="muted small">Va todo: apariencia, calidad preferida, servidores, NAS (con la carpeta de cada serie y las recientes), descarga remota, favoritos y las listas de «¿Qué veo esta noche?».</p>
+    <label class="check"><input id="bkSecrets" type="checkbox"> Incluir contraseñas y claves</label>
+    <p class="muted small">Contraseña del NAS y de la descarga remota, token de Plex, clave de Jellyfin, TMDB y OMDb. Van <b>sin cifrar</b>: guarda el archivo con cuidado y no lo compartas. Sin marcarla, al importar se quedan las que ya tengas en ese navegador.</p>
+    <div class="actions">
+      <button id="bkExport" type="button">💾 Exportar a un archivo</button>
+    </div>
+
+    <h3>Importar</h3>
+    <p class="muted small">Deja UIspa exactamente como en el archivo: <b>sustituye</b> toda la configuración, los favoritos y las listas que tengas ahora en este navegador.</p>
+    <input id="bkFile" type="file" accept=".json,application/json" hidden>
+    <div class="actions">
+      <button id="bkImport" type="button" class="ghost">📂 Importar desde un archivo…</button>
+    </div>
+    <div id="bkStatus" role="status"></div>
+    <div class="actions" id="bkPermsBox" hidden>
+      <button id="bkPerms" type="button">🔓 Dar permisos</button>
+    </div>
+  </section>
+
   <section id="sec-done" class="wiz-only">
     <h2>¡Listo! 🎉</h2>
     <p>Así ha quedado UIspa:</p>

@@ -129,3 +129,8 @@ textarea { resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, m
 #omdbStatus.ok { color: #7ee787; }
 #omdbStatus.err { color: #ff9a92; }
 #sec-keys h3 { margin: 26px 0 6px; font-size: 16px; }
+#bkStatus { margin-top: 10px; font-size: 14px; min-height: 1.5em; }
+#bkStatus.ok { color: #7ee787; }
+#bkStatus.err { color: #ff9a92; }
+#sec-backup h3 { margin: 26px 0 6px; font-size: 16px; }
+#bkPermsBox[hidden] { display: none; }
