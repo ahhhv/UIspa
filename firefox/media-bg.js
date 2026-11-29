@@ -64,16 +64,18 @@
   // la de la serie si ya está en la biblioteca y las de las bibliotecas.
   async function folders(q) {
     const type = q?.type === "movie" ? "movie" : "show";
-    const out = { own: null, libraries: [], server: null };
+    const out = { own: null, libraries: [], server: null, servers: 0, errors: [] };
     for (const { srv, cfg } of await activeAll()) {
       if (!srv.folders) continue;
+      out.servers++;
       try {
-        const { best } = await findItem(srv, cfg, q, type);
+        // sin título (ajustes) no hace falta buscar nada: solo las bibliotecas
+        const best = q?.title || q?.imdb ? (await findItem(srv, cfg, q, type)).best : null;
         const f = await srv.folders(cfg, best, type);
         if (!out.own && f.own) { out.own = f.own; out.server = srv.name; }
         for (const l of f.libraries) if (!out.libraries.some((x) => x.path === l.path)) out.libraries.push(l);
         out.server = out.server || srv.name;
-      } catch (_) {}
+      } catch (e) { out.errors.push(`${srv.name}: ${e.message}`); }
     }
     return out;
   }

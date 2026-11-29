@@ -134,3 +134,4 @@ textarea { resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, m
 #bkStatus.err { color: #ff9a92; }
 #sec-backup h3 { margin: 26px 0 6px; font-size: 16px; }
 #bkPermsBox[hidden] { display: none; }
+#nasLibNote.err { color: #ff9a92; }

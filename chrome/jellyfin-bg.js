@@ -50,8 +50,7 @@
       const r = await get(cfg, "/Items", {
         Recursive: "true",
         IncludeItemTypes: kinds[type],
-        Fields: "ProviderIds,ProductionYear,OriginalTitle,Path,Genres" + (type === "movie" ? ",People" : ""),
-        EnableUserData: "true"
+        Fields: "ProviderIds,ProductionYear,OriginalTitle,Path,Genres" + (type === "movie" ? ",People" : "")
       });
       const data = (r.Items || []).map((m) => ({
         id: m.Id,
@@ -60,7 +59,7 @@
         year: m.ProductionYear,
         imdb: (m.ProviderIds && (m.ProviderIds.Imdb || m.ProviderIds.IMDB)) || null,
         path: m.Path || null,
-        // para los gustos de Descubrir (lo visto solo llega si la clave es de un usuario)
+        // para los gustos de ¿Qué veo esta noche? (lo visto no llega con una clave de API)
         genres: m.Genres || [],
         directors: (m.People || []).filter((x) => x.Type === "Director").map((x) => x.Name),
         watched: !!(m.UserData && (m.UserData.Played || m.UserData.PlayCount > 0)),

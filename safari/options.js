@@ -745,7 +745,8 @@ const uiNav = (() => {
     fill(selS, r?.show || [], nasLibShow);
     fill(selM, r?.movie || [], nasLibMovie);
     noteEl.textContent = !r?.ok ? (r?.error || "No se pudieron leer las bibliotecas")
-      : (!r.show.length && !r.movie.length ? "Conecta Plex o Jellyfin y el NAS para elegir las bibliotecas." : "");
+      : r.problem || (!r.show.length && !r.movie.length ? "Conecta Plex o Jellyfin y el NAS para elegir las bibliotecas." : "");
+    noteEl.classList.toggle("err", !r?.ok);
   }
   for (const [id, key] of [["nasLibShow", "nasLibShow"], ["nasLibMovie", "nasLibMovie"]]) {
     $(id)?.addEventListener("change", (e) => api.storage.local.set({ [key]: e.target.value }));

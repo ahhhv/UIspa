@@ -289,7 +289,21 @@
     if (!cfg) return { ok: false, error: "Configura primero el NAS" };
     if (!media?.folders) return { ok: true, show: [], movie: [] };
     const [s, m] = [await media.folders({ type: "show" }), await media.folders({ type: "movie" })];
-    return { ok: true, show: await libraries(cfg, s), movie: await libraries(cfg, m) };
+    // Si no sale nada, se dice por qué (antes solo quedaban los desplegables vacíos)
+    if (!s.servers) return { ok: true, show: [], movie: [], problem: "Conecta Plex o Jellyfin para elegir las bibliotecas." };
+    const raw = [...s.libraries, ...m.libraries];
+    if (!raw.length) {
+      const err = [...s.errors, ...m.errors][0];
+      return { ok: false, show: [], movie: [], error: err ? `No se pueden leer las bibliotecas de ${err}` : `${s.server || "Tu servidor"} no tiene bibliotecas de series ni de películas.` };
+    }
+    try { await syno(cfg, "SYNO.FileStation.List", { method: "list_share", limit: "1" }, FS_ERRORS, "FileStation"); }
+    catch (e) { return { ok: false, show: [], movie: [], error: "No se puede leer el NAS: " + e.message }; }
+    const show = await libraries(cfg, s), movie = await libraries(cfg, m);
+    if (!show.length && !movie.length) {
+      const sample = raw.slice(0, 2).map((l) => l.path).join(", ");
+      return { ok: false, show, movie, error: `No encuentro en el NAS las carpetas de ${s.server || "tu servidor"} (${sample}). Añade la equivalencia abajo, en «Equivalencias de rutas».` };
+    }
+    return { ok: true, show, movie };
   }
 
   api.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
