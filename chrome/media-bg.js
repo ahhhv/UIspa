@@ -1,11 +1,11 @@
-// UIspa · capa común para servidores multimedia (Plex, Jellyfin y Emby, uno o varios).
+// UIspa · capa común para servidores multimedia (Plex, Jellyfin, Emby y Kodi, uno o varios).
 // Busca el título en todos los servidores configurados y responde a la página con un
 // formato único. Las peticiones salen del segundo plano de la extensión, así
 // que tus credenciales nunca llegan a la web.
 (() => {
   const api = typeof browser !== "undefined" ? browser : chrome;
   const servers = globalThis.__uispaServers || {};
-  const KEYS = ["server", "plexUrl", "plexToken", "jfUrl", "jfKey", "embyUrl", "embyKey"];
+  const KEYS = ["server", "plexUrl", "plexToken", "jfUrl", "jfKey", "embyUrl", "embyKey", "kodiUrl", "kodiUser", "kodiPass"];
 
   // Servidores configurados: todos los que tengan dirección y credencial.
   async function activeAll() {
@@ -45,7 +45,7 @@
     const { best, bestScore } = await findItem(srv, cfg, q, type);
     const base = { id, server: srv.name };
     if (!best) return { ...base, found: false };
-    const out = { ...base, found: true, title: best.title, year: best.year, by: bestScore === 3 ? "imdb" : "title" };
+    const out = { ...base, found: true, title: best.title, year: best.year, by: bestScore === 3 ? "imdb" : "title", canPlay: !!srv.play };
     if (type === "show") out.episodes = await srv.episodes(cfg, best);
     else Object.assign(out, await srv.movieFiles(cfg, best));
     return out;
@@ -126,8 +126,21 @@
       const srv = servers[msg.server];
       if (!srv) { sendResponse({ ok: false, error: "Servidor desconocido" }); return; }
       const cfg = msg.server === "plex" ? srv.config({ plexUrl: msg.url, plexToken: msg.token })
-        : msg.server === "emby" ? srv.config({ embyUrl: msg.url, embyKey: msg.token }) : srv.config({ jfUrl: msg.url, jfKey: msg.token });
+        : msg.server === "emby" ? srv.config({ embyUrl: msg.url, embyKey: msg.token })
+        : msg.server === "kodi" ? srv.config({ kodiUrl: msg.url, kodiUser: msg.user, kodiPass: msg.token })
+        : srv.config({ jfUrl: msg.url, jfKey: msg.token });
+      srv.reset();
       srv.test(cfg).then((r) => sendResponse({ ok: true, ...r }), (e) => sendResponse({ ok: false, error: e.message }));
+      return true;
+    }
+    // «▶ Ver en Kodi»: reproduce en el servidor una película o un episodio que ya tienes
+    if (msg?.action === "media-play") {
+      (async () => {
+        const one = (await activeAll()).find((a) => a.id === msg.server);
+        if (!one?.srv.play) throw new Error("Ese servidor no puede reproducir desde aquí");
+        await one.srv.play(one.cfg, msg.kind === "episode" ? "episode" : "movie", msg.id);
+        return { ok: true, server: one.srv.name };
+      })().then(sendResponse, (e) => sendResponse({ ok: false, error: e.message }));
       return true;
     }
     if (msg?.action === "media-reset") {

@@ -58,7 +58,7 @@
       catch (_) { return null; }
       if (!r?.configured) return null;
       const hit = (r.results || []).find((x) => x.found);
-      if (!hit) return { text: `No está en ${r.results?.[0]?.server || "tu biblioteca"}`, none: true };
+      if (!hit) return { text: `No está en ${(r.results || []).map((x) => x.server).join(" ni en ") || "tu biblioteca"}`, none: true };
       const files = hit.episodes ? hit.episodes.flatMap((e) => e.files || (e.res || []).map((res) => ({ res }))) : hit.files || (hit.resolutions || []).map((res) => ({ res }));
       const { res, codec } = mine(files);
       const where = `En tu ${hit.server}`;

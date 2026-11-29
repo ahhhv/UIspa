@@ -290,7 +290,7 @@
     if (!media?.folders) return { ok: true, show: [], movie: [] };
     const [s, m] = [await media.folders({ type: "show" }), await media.folders({ type: "movie" })];
     // Si no sale nada, se dice por qué (antes solo quedaban los desplegables vacíos)
-    if (!s.servers) return { ok: true, show: [], movie: [], problem: "Conecta Plex, Jellyfin o Emby para elegir las bibliotecas." };
+    if (!s.servers) return { ok: true, show: [], movie: [], problem: "Conecta Plex, Jellyfin, Emby o Kodi para elegir las bibliotecas." };
     const raw = [...s.libraries, ...m.libraries];
     if (!raw.length) {
       const err = [...s.errors, ...m.errors][0];

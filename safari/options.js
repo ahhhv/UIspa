@@ -15,6 +15,12 @@ const SERVERS = {
   emby: {
     name: "Emby", port: "8096", urlKey: "embyUrl", tokenKey: "embyKey",
     tokenLabel: "Clave de API de Emby", missing: "Falta la clave de API de Emby.", placeholder: "http://192.168.1.50:8096", tokenPlaceholder: "clave de 32 caracteres"
+  },
+  // Kodi: usuario y contraseña del control remoto por HTTP (la contraseña puede
+  // no existir en versiones antiguas, así que no se exige)
+  kodi: {
+    name: "Kodi", port: "8080", urlKey: "kodiUrl", userKey: "kodiUser", tokenKey: "kodiPass", optionalToken: true,
+    tokenLabel: "Contraseña", placeholder: "http://192.168.1.60:8080", tokenPlaceholder: "la del control remoto por HTTP"
   }
 };
 let stored = {};
@@ -36,6 +42,8 @@ function normalizeUrl(raw, port) {
     // se conserva la ruta por si Jellyfin está en un subdirectorio (/jellyfin);
     // la de la web de Emby (/emby, /web/index.html) sobra
     if (port === "8096") u.pathname = u.pathname.replace(/\/(emby|web)(\/.*)?$/i, "");
+    // Kodi va siempre en la raíz (se quita «/jsonrpc» si se pegó)
+    if (port === "8080") u.pathname = "/";
     return (u.origin + u.pathname).replace(/\/+$/, "");
   } catch (_) { return null; }
 }
@@ -48,13 +56,15 @@ function showServer() {
   $("tokenLabel").textContent = s.tokenLabel;
   $("url").value = stored[s.urlKey] || "";
   $("token").value = stored[s.tokenKey] || "";
+  $("userBox").hidden = !s.userKey;
+  $("user").value = s.userKey ? stored[s.userKey] || "" : "";
   document.querySelectorAll("details[data-for]").forEach((d) => (d.hidden = d.dataset.for !== current()));
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("on", t.querySelector("input").checked));
   say(isSet(current()) ? `${s.name} conectado. Puedes probar la conexión cuando quieras.` : "", isSet(current()) ? "ok" : "");
   dots();
 }
 
-const isSet = (id) => !!(stored[SERVERS[id].urlKey] && stored[SERVERS[id].tokenKey]);
+const isSet = (id) => !!(stored[SERVERS[id].urlKey] && (SERVERS[id].optionalToken || stored[SERVERS[id].tokenKey]));
 
 // Punto verde en la pestaña de cada servidor conectado
 function dots() {
@@ -79,7 +89,7 @@ async function releaseHost(url) {
   if (!url) return;
   try {
     const pat = hostPattern(url);
-    const s = await api.storage.local.get(["plexUrl", "jfUrl", "embyUrl", "dsUrl", "amUrl"]);
+    const s = await api.storage.local.get(["plexUrl", "jfUrl", "embyUrl", "kodiUrl", "dsUrl", "amUrl"]);
     const inUse = Object.values(s).some((u) => { try { return u && hostPattern(u) === pat; } catch (_) { return false; } });
     if (!inUse) await api.permissions.remove({ origins: [pat] });
   } catch (_) {}
@@ -91,24 +101,29 @@ async function withServer(fn) {
   const id = current();
   const s = SERVERS[id];
   const url = normalizeUrl($("url").value, s.port);
-  const token = $("token").value.trim();
+  const token = s.optionalToken ? $("token").value : $("token").value.trim();
+  const user = s.userKey ? $("user").value.trim() || "kodi" : "";
   if (!url) { say(`Escribe una dirección válida, por ejemplo ${s.placeholder}`, "err"); return; }
-  if (!token) { say(s.missing, "err"); return; }
+  if (!token && !s.optionalToken) { say(s.missing, "err"); return; }
   const origin = new URL(url).origin;
   let granted = false;
   try { granted = await api.permissions.request({ origins: [hostPattern(url)] }); }
   catch (e) { say("No se pudo pedir permiso: " + e.message, "err"); return; }
   if (!granted) { say(`Sin permiso para acceder a ${origin}, la extensión no puede consultar tu ${s.name}.`, "err"); return; }
   $("url").value = url;
-  await fn(id, url, token);
+  if (s.userKey) $("user").value = user;
+  await fn(id, url, token, user);
 }
 
-async function testConnection(id, url, token) {
+async function testConnection(id, url, token, user) {
   say("Conectando…");
-  const r = await api.runtime.sendMessage({ action: "media-test", server: id, url, token });
+  const r = await api.runtime.sendMessage({ action: "media-test", server: id, url, token, user });
   if (!r?.ok) { say(r?.error || "No se pudo conectar.", "err"); return false; }
   status.className = "ok";
-  status.textContent = `Conectado a «${r.name}». Bibliotecas encontradas:`;
+  const n = (k, one, many) => `${r.counts[k]} ${r.counts[k] === 1 ? one : many}`;
+  status.textContent = r.counts
+    ? `Conectado a «${r.name}» (${n("movie", "película", "películas")} y ${n("show", "serie", "series")}). Fuentes con películas o series:`
+    : `Conectado a «${r.name}». Bibliotecas encontradas:`;
   const ul = document.createElement("ul");
   const items = r.sections.length ? r.sections.map((x) => `${x.title} (${x.type === "show" ? "series" : "películas"})`) : ["Ninguna biblioteca de películas o series."];
   for (const t of items) {
@@ -122,29 +137,30 @@ async function testConnection(id, url, token) {
 
 $("test").addEventListener("click", () => withServer(testConnection));
 
-$("save").addEventListener("click", () => withServer(async (id, url, token) => {
+$("save").addEventListener("click", () => withServer(async (id, url, token, user) => {
   const s = SERVERS[id];
   const data = { [s.urlKey]: url, [s.tokenKey]: token };
+  if (s.userKey) data[s.userKey] = user;
   await api.storage.local.set(data);
   await api.storage.local.remove("server"); // ya no hay un único servidor activo
   Object.assign(stored, data);
   dots();
   await api.runtime.sendMessage({ action: "media-reset" });
   const others = Object.keys(SERVERS).filter((k) => k !== id && isSet(k)).map((k) => SERVERS[k].name);
-  if (await testConnection(id, url, token)) status.prepend(`Guardado. ${others.length ? `UIspa consultará ${s.name} y ${others.join(" y ")}. ` : ""}`);
+  if (await testConnection(id, url, token, user)) status.prepend(`Guardado. ${others.length ? `UIspa consultará ${s.name} y ${others.join(" y ")}. ` : ""}`);
 }));
 
 $("clear").addEventListener("click", async () => {
   const s = SERVERS[current()];
   const url = stored[s.urlKey];
-  const remove = [s.urlKey, s.tokenKey];
+  const remove = [s.urlKey, s.tokenKey, ...(s.userKey ? [s.userKey] : [])];
   await api.storage.local.remove(remove);
   remove.forEach((k) => delete stored[k]);
   dots();
   await api.runtime.sendMessage({ action: "media-reset" });
   await releaseHost(url);
-  $("url").value = ""; $("token").value = "";
-  say(`${s.name} desconectado. Se han borrado la dirección y la clave.`);
+  $("url").value = ""; $("token").value = ""; $("user").value = "";
+  say(`${s.name} desconectado. Se han borrado la dirección y ${s.userKey ? "el usuario y la contraseña" : "la clave"}.`);
 });
 
 $("show").addEventListener("click", () => {
@@ -153,10 +169,10 @@ $("show").addEventListener("click", () => {
 
 document.querySelectorAll("input[name=server]").forEach((r) => r.addEventListener("change", showServer));
 
-api.storage.local.get(["server", "plexUrl", "plexToken", "jfUrl", "jfKey", "embyUrl", "embyKey"]).then((s) => {
+api.storage.local.get(["server", "plexUrl", "plexToken", "jfUrl", "jfKey", "embyUrl", "embyKey", "kodiUrl", "kodiUser", "kodiPass"]).then((s) => {
   stored = s;
   // Se abre en Plex salvo que solo esté configurado otro
-  const id = isSet("plex") ? "plex" : ["jellyfin", "emby"].find(isSet) || "plex";
+  const id = isSet("plex") ? "plex" : ["jellyfin", "emby", "kodi"].find(isSet) || "plex";
   document.querySelector(`input[name=server][value=${id}]`).checked = true;
   showServer();
 });
@@ -383,8 +399,8 @@ loadLook();
 const uiNav = (() => {
   const TABS = [
     { id: "apariencia", label: "🎨 Apariencia", secs: ["sec-look"] },
-    { id: "multimedia", label: "📺 Plex / Jellyfin / Emby", secs: ["sec-media"],
-      dot: (s) => !!((s.plexUrl && s.plexToken) || (s.jfUrl && s.jfKey) || (s.embyUrl && s.embyKey)) },
+    { id: "multimedia", label: "📺 Servidor multimedia", secs: ["sec-media"],
+      dot: (s) => !!((s.plexUrl && s.plexToken) || (s.jfUrl && s.jfKey) || (s.embyUrl && s.embyKey) || s.kodiUrl) },
     { id: "descargas", label: "⬇ Descargas", subs: [
       { id: "local", label: "En este ordenador", sec: "sec-local" },
       { id: "nas", label: "NAS Synology", sec: "sec-nas", dot: (s) => !!(s.dsUrl && s.dsUser && s.dsPass) },
@@ -396,7 +412,7 @@ const uiNav = (() => {
     { id: "copia", label: "💾 Copia de seguridad", secs: ["sec-backup"] }
   ];
   TABS[2].dot = (s) => TABS[2].subs.some((x) => x.dot?.(s));
-  const KEYS = ["plexUrl", "plexToken", "jfUrl", "jfKey", "embyUrl", "embyKey", "dsUrl", "dsUser", "dsPass", "amUrl", "tmdbKey", "omdbKey"];
+  const KEYS = ["plexUrl", "plexToken", "jfUrl", "jfKey", "embyUrl", "embyKey", "kodiUrl", "dsUrl", "dsUser", "dsPass", "amUrl", "tmdbKey", "omdbKey"];
   let cur = "apariencia", sub = "local";
 
   const mk = (label, onclick) => {
@@ -470,11 +486,12 @@ const uiNav = (() => {
   const STEPS = [
     { id: "sec-welcome", name: "Bienvenida", intro: "" },
     { id: "sec-look", name: "Apariencia", intro: "Elige cómo quieres ver Hispashare. Se guarda al momento." },
-    { id: "sec-media", name: "Plex / Jellyfin / Emby", intro: "Si tienes Plex, Jellyfin o Emby, conéctalo para ver en cada ficha qué ya tienes. Puedes configurar varios (pestañas). Si no usas ninguno, pulsa Omitir.",
+    { id: "sec-media", name: "Servidor multimedia", intro: "Si tienes Plex, Jellyfin, Emby o Kodi, conéctalo para ver en cada ficha qué ya tienes. Puedes configurar varios (pestañas). Si no usas ninguno, pulsa Omitir.",
       dirty: () => {
         const s = SERVERS[current()];
-        const url = $("url").value.trim(), token = $("token").value.trim();
-        return !!(url && token) && (url !== (stored[s.urlKey] || "") || token !== (stored[s.tokenKey] || ""));
+        const url = $("url").value.trim(), token = $("token").value.trim(), user = $("user").value.trim();
+        return !!(url && (token || s.optionalToken)) && (url !== (stored[s.urlKey] || "") || token !== (stored[s.tokenKey] || "")
+          || (s.userKey && user !== (stored[s.userKey] || "")));
       }, save: "save", status: "status" },
     { id: "sec-nas", name: "NAS", intro: "Si tienes un Synology con Download Station, conéctalo para mandar descargas con 📥. Sigue los pasos de «¿Cómo lo preparo en el NAS?». Si no, pulsa Omitir.",
       dirty: () => !!($("dsUrl").value.trim() && $("dsUser").value.trim() && $("dsPass").value) && !nasSaved(), save: "dsSave", status: "dsStatus" },
@@ -515,7 +532,7 @@ const uiNav = (() => {
     window.scrollTo({ top: 0 });
   }
   async function summary() {
-    const s = await api.storage.local.get(["plexUrl", "plexToken", "jfUrl", "jfKey", "embyUrl", "embyKey", "dsUrl", "dsUser", "dsPass", "amType", "amUrl", "amPass", "look"]);
+    const s = await api.storage.local.get(["plexUrl", "plexToken", "jfUrl", "jfKey", "embyUrl", "embyKey", "kodiUrl", "dsUrl", "dsUser", "dsPass", "amType", "amUrl", "amPass", "look"]);
     const ul = $("wizSummary");
     ul.textContent = "";
     const theme = { dark: "oscuro", light: "claro", auto: "automático" }[s.look?.theme || "dark"];
@@ -524,6 +541,7 @@ const uiNav = (() => {
       s.plexUrl && s.plexToken ? "✓ Plex conectado." : "Plex: sin configurar.",
       s.jfUrl && s.jfKey ? "✓ Jellyfin conectado." : "Jellyfin: sin configurar.",
       s.embyUrl && s.embyKey ? "✓ Emby conectado." : "Emby: sin configurar.",
+      s.kodiUrl ? "✓ Kodi conectado." : "Kodi: sin configurar.",
       s.dsUrl && s.dsUser && s.dsPass ? "✓ NAS conectado (botones 📥)." : "NAS: sin configurar.",
       s.amUrl && (s.amPass || (s.amType && s.amType !== "amuleapi" && s.amType !== "mularr")) ? `✓ Descarga remota conectada: ${{ amutorrent: "aMuTorrent", rucio: "Rucio", mularr: "Mularr" }[s.amType] || "aMule"} (botones 🐳).` : "Descarga remota: sin configurar."
     ];
@@ -733,7 +751,7 @@ const uiNav = (() => {
     $("qprefClear").addEventListener("click", () => { chosen = null; show(null); save(); });
   })();
 
-  // Bibliotecas por defecto para lo que aún no está en Plex / Jellyfin / Emby
+  // Bibliotecas por defecto para lo que aún no está en tu servidor multimedia
   async function loadLibraries() {
     const selS = $("nasLibShow"), selM = $("nasLibMovie"), noteEl = $("nasLibNote");
     if (!selS) return;
@@ -752,7 +770,7 @@ const uiNav = (() => {
     fill(selS, r?.show || [], nasLibShow);
     fill(selM, r?.movie || [], nasLibMovie);
     noteEl.textContent = !r?.ok ? (r?.error || "No se pudieron leer las bibliotecas")
-      : r.problem || (!r.show.length && !r.movie.length ? "Conecta Plex, Jellyfin o Emby y el NAS para elegir las bibliotecas." : "");
+      : r.problem || (!r.show.length && !r.movie.length ? "Conecta Plex, Jellyfin, Emby o Kodi y el NAS para elegir las bibliotecas." : "");
     noteEl.classList.toggle("err", !r?.ok);
   }
   for (const [id, key] of [["nasLibShow", "nasLibShow"], ["nasLibMovie", "nasLibMovie"]]) {
@@ -997,7 +1015,7 @@ const uiNav = (() => {
 // Archivo JSON con todo lo de storage.local (y storage.sync, donde pueden ir los
 // favoritos), menos las cachés. Las contraseñas y claves solo si se marca la casilla.
 {
-  const SECRETS = ["plexToken", "jfKey", "embyKey", "dsPass", "amPass", "tmdbKey", "omdbKey"];
+  const SECRETS = ["plexToken", "jfKey", "embyKey", "kodiPass", "dsPass", "amPass", "tmdbKey", "omdbKey"];
   const SKIP = (k) => /Cache$/.test(k);              // cachés: se rehacen solas
   const say = (msg, cls = "") => { const st = $("bkStatus"); st.className = cls; st.textContent = msg; };
   const version = api.runtime.getManifest().version;
@@ -1052,7 +1070,7 @@ const uiNav = (() => {
     // permisos de las direcciones de la copia (hay que darlos con un clic)
     const s = await api.storage.local.get(null);
     const origins = new Set();
-    for (const k of ["plexUrl", "jfUrl", "embyUrl", "dsUrl", "amUrl"]) if (s[k]) { try { origins.add(hostPattern(s[k])); } catch (_) {} }
+    for (const k of ["plexUrl", "jfUrl", "embyUrl", "kodiUrl", "dsUrl", "amUrl"]) if (s[k]) { try { origins.add(hostPattern(s[k])); } catch (_) {} }
     if (s.tmdbKey) origins.add("https://api.themoviedb.org/*");
     if (s.omdbKey) origins.add("https://www.omdbapi.com/*");
     pending = [];

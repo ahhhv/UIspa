@@ -1,6 +1,6 @@
 // UIspa · marca en la ficha qué episodios (o qué película) ya están en tu
-// servidor multimedia (Plex o Jellyfin)
-// y, si puede, qué versión exacta tienes.
+// servidor multimedia (Plex, Jellyfin, Emby o Kodi)
+// y, si puede, qué versión exacta tienes. Con Kodi, además, deja ponerlo a reproducir.
 (() => {
   "use strict";
   // Si hay otra copia de UIspa instalada (p. ej. una versión antigua), solo
@@ -131,6 +131,28 @@
     heroSlot()?.append(el);
   }
 
+  // «▶ Ver en Kodi»: lo pone a reproducir en el aparato donde está Kodi
+  function playButton(res, kind, id, label, title) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "hc-play hc-srv-" + res.id;
+    b.textContent = label;
+    b.title = title;
+    b.addEventListener("click", async (ev) => {
+      ev.preventDefault(); ev.stopPropagation();
+      if (b.disabled) return;
+      b.disabled = true;
+      let r;
+      try { r = await api.runtime.sendMessage({ action: "media-play", server: res.id, kind, id }); }
+      catch (e) { r = { ok: false, error: e.message }; }
+      b.disabled = false;
+      const toast = globalThis.__uispaToast || (() => {});
+      if (r?.ok) toast(`▶ Reproduciendo en ${r.server}`);
+      else toast(`${res.server}: ${r?.error || "no se pudo reproducir"}`, true);
+    });
+    return b;
+  }
+
   const sameFile = (row, files) => row.size && files.some((f) => f.size && Math.abs(f.size - row.size.bytes) <= row.size.tol);
   const what = (info) => (info.type === "movie" ? "esta película" : "este episodio");
 
@@ -173,16 +195,19 @@
       const which = [...exactByGroup.keys()][0];
       const hero = badge("hc-plex-yes", `✓ En tu ${S}` + (which ? ` · ${which}` : q ? ` (${q})` : ""),
         which ? `Tienes la versión «${which}» en ${S}` : `En tu ${S}${q ? " en " + q : ""}, pero no ninguna de estas versiones exactas`, res.id);
-      return { hero, rows };
+      const play = res.canPlay && res.play ? playButton(res, "movie", res.play, `▶ Ver en ${S}`, `Reproducir «${res.title}» en ${S}`) : null;
+      return { hero, rows, play };
     }
 
     const have = new Map((res.episodes || []).map((x) => [key(x.s, x.e), x.files || []]));
+    const playOf = new Map((res.episodes || []).filter((x) => x.play).map((x) => [key(x.s, x.e), x.play]));
     const pageEps = new Set();
     const rows = all.map((r) => {
       if (!r.ep) return null;
       const k = key(r.ep.s, r.ep.e);
       pageEps.add(k);
       const v = verdict(r, have.get(k), S, info);
+      if (res.canPlay && playOf.has(k)) v.play = playOf.get(k);
       if (v.kind === "yes") count(r);
       return v;
     });
@@ -205,7 +230,7 @@
 
     const all = rows();
     const per = res.results.map((r) => ({ res: r, ...analyse(r, info, all) }));
-    per.forEach((p) => putHero(p.hero));
+    per.forEach((p) => { putHero(p.hero); if (p.play) heroSlot()?.append(p.play); });
 
     // Fila a fila: una marca por cada servidor que lo tiene; "Falta" si no está en ninguno
     const answered = per.filter((p) => p.rows);
@@ -213,7 +238,13 @@
       const vs = answered.map((p) => ({ v: p.rows[i], p }));
       const have = vs.filter(({ v }) => v && v.kind !== "missing");
       if (have.length) {
-        have.forEach(({ v, p }) => r.link.parentElement.append(badge(v.cls, v.text, v.title, p.res.id)));
+        have.forEach(({ v, p }) => {
+          r.link.parentElement.append(badge(v.cls, v.text, v.title, p.res.id));
+          if (v.play && r.ep) {
+            const ep = `${r.ep.s}x${String(r.ep.e).padStart(2, "0")}`;
+            r.link.parentElement.append(playButton(p.res, "episode", v.play, "▶", `Reproducir el ${ep} en ${p.res.server}`));
+          }
+        });
         // lo mejor que tienes de esa fila: yes (este archivo) > same (misma calidad) > other
         const rank = { yes: 3, same: 2, other: 1 };
         const best = have.map(({ v }) => v.kind).sort((a, b) => (rank[b] || 0) - (rank[a] || 0))[0];

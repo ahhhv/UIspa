@@ -71,6 +71,21 @@ html.hcm.hcm-light a.BUTTON.hc-site-btn.hc-emule { background: rgba(30,140,80,.1
 .hc-plex-same.hc-srv-jellyfin { background: rgba(170,92,195,.18); color: #c99ad9; border-color: #aa5cc3; }
 .hc-plex-other.hc-srv-jellyfin { color: #c99ad9; border-color: rgba(170,92,195,.75); }
 .hc-plex-part.hc-srv-jellyfin { background: rgba(170,92,195,.15); color: #c99ad9; border-color: rgba(170,92,195,.5); }
+/* Kodi: mismo esquema en su azul */
+.hc-plex-yes.hc-srv-kodi { background: #17b2e7; color: #04202b; }
+.hc-plex-same.hc-srv-kodi { background: rgba(23,178,231,.16); color: #6fd0f2; border-color: #17b2e7; }
+.hc-plex-other.hc-srv-kodi { color: #6fd0f2; border-color: rgba(23,178,231,.75); }
+.hc-plex-part.hc-srv-kodi { background: rgba(23,178,231,.14); color: #6fd0f2; border-color: rgba(23,178,231,.5); }
+/* «▶ Ver en Kodi» (cabecera) y ▶ de cada episodio */
+.hc-play {
+  display: inline-block; margin-left: 6px; padding: 1px 9px; border-radius: 999px; cursor: pointer;
+  font: 700 11px/16px system-ui, -apple-system, "Segoe UI", sans-serif; vertical-align: middle; white-space: nowrap;
+  background: transparent; color: #6fd0f2; border: 1px solid rgba(23,178,231,.6);
+}
+.hc-play:hover { background: #17b2e7; color: #04202b; border-color: #17b2e7; }
+.hc-play:disabled { opacity: .55; cursor: progress; }
+.hc-plex-hero + .hc-play, .hc-plex-herobox .hc-play { font-size: 12px; line-height: 18px; padding: 2px 11px; }
+.hc-plex-herobox .hc-play { margin-left: 0; }
 .hc-plex-herobox { margin: 6px 0 10px; display: flex; flex-wrap: wrap; gap: 6px; }
 .hc-plex-herobox .hc-plex { margin-left: 0; }
 /* Synology Download Station */
@@ -138,6 +153,8 @@ html.hcm-light a.BUTTON.hc-site-btn.hc-nas { background: rgba(47,116,224,.08) !i
 html.hcm-light .hc-plex-no { color: #5f6878; border-color: #9aa3b4; }
 html.hcm-light .hc-plex-same, html.hcm-light .hc-plex-other, html.hcm-light .hc-plex-part { color: #9a6200; }
 html.hcm-light .hc-plex-same.hc-srv-jellyfin, html.hcm-light .hc-plex-other.hc-srv-jellyfin, html.hcm-light .hc-plex-part.hc-srv-jellyfin { color: #8a3fa6; }
+html.hcm-light .hc-plex-same.hc-srv-kodi, html.hcm-light .hc-plex-other.hc-srv-kodi, html.hcm-light .hc-plex-part.hc-srv-kodi, html.hcm-light .hc-play { color: #0b6f93; }
+html.hcm-light .hc-play:hover { color: #04202b; }
 
 .hc-emule-btn { margin-left: 4px; }
 .hc-bar-top { margin: 4px 0 14px; }

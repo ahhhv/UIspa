@@ -29,6 +29,7 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => (t.className = ""), 2400);
   }
+  globalThis.__uispaToast = toast; // también lo usan media.js y el resto
 
   async function copyText(text) {
     try {

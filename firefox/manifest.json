@@ -19,6 +19,7 @@
     "scripts": [
       "plex-bg.js",
       "jellyfin-bg.js",
+      "kodi-bg.js",
       "media-bg.js",
       "synology-bg.js",
       "amule-bg.js",

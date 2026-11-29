@@ -113,16 +113,22 @@
 
   <section id="sec-media">
     <h2>Servidor multimedia</h2>
-    <p class="muted">Si lo configuras, cada ficha de Hispashare te dirá qué episodios o películas ya tienes, y en qué versión. Puedes conectar Plex, Jellyfin, Emby o varios a la vez. Es opcional: sin configurarlo, la extensión funciona igual.</p>
+    <p class="muted">Si lo configuras, cada ficha de Hispashare te dirá qué episodios o películas ya tienes, y en qué versión. Puedes conectar Plex, Jellyfin, Emby, Kodi o varios a la vez. Es opcional: sin configurarlo, la extensión funciona igual.</p>
 
     <div class="tabs" role="radiogroup" aria-label="Servidor que estás configurando">
       <label class="tab"><input type="radio" name="server" value="plex" checked> Plex <span class="dot" data-dot="plex" title="Sin configurar"></span></label>
       <label class="tab"><input type="radio" name="server" value="jellyfin"> Jellyfin <span class="dot" data-dot="jellyfin" title="Sin configurar"></span></label>
       <label class="tab"><input type="radio" name="server" value="emby"> Emby <span class="dot" data-dot="emby" title="Sin configurar"></span></label>
+      <label class="tab"><input type="radio" name="server" value="kodi"> Kodi <span class="dot" data-dot="kodi" title="Sin configurar"></span></label>
     </div>
 
     <label for="url">Dirección del servidor</label>
     <input id="url" type="url" autocomplete="off" spellcheck="false">
+
+    <div id="userBox" hidden>
+      <label for="user">Usuario</label>
+      <input id="user" type="text" placeholder="kodi" autocomplete="off" spellcheck="false">
+    </div>
 
     <label for="token" id="tokenLabel">Token de Plex</label>
     <div class="row">
@@ -157,6 +163,16 @@
         <li><b>Dirección:</b> la misma con la que abres Emby en el navegador, normalmente con el puerto <code>8096</code>, por ejemplo <code>http://192.168.1.50:8096</code> (sin el <code>/web/index.html</code> del final).</li>
         <li><b>Clave de API:</b> en Emby entra con una cuenta de administrador y ve a <b>Ajustes (rueda) → Avanzado → Claves de API</b>. Pulsa <b>Nueva clave de API</b>, ponle de nombre «UIspa» y copia la clave que se crea.</li>
       </ol>
+    </details>
+    <details data-for="kodi" hidden>
+      <summary>¿Cómo preparo Kodi?</summary>
+      <ol>
+        <li>En Kodi ve a <b>Ajustes → Servicios → Control</b> y activa <b>Permitir control remoto vía HTTP</b>. Ahí mismo están el <b>Puerto</b> (normalmente <code>8080</code>), el <b>Usuario</b> (normalmente <code>kodi</code>) y la <b>Contraseña</b>: escríbelos aquí.</li>
+        <li><b>Dirección:</b> la IP del aparato donde está Kodi con ese puerto, por ejemplo <code>http://192.168.1.60:8080</code>. La IP sale en Kodi en <b>Ajustes → Información del sistema</b>.</li>
+        <li>Kodi tiene que estar encendido para que UIspa lo consulte. Si lo usas en varios aparatos y no comparten la biblioteca (con MySQL), conecta el que la tenga más completa.</li>
+        <li>Con Kodi, en la ficha de lo que ya tienes sale <b>▶ Ver en Kodi</b> (y ▶ en cada episodio) para ponerlo a reproducir en ese aparato.</li>
+      </ol>
+      <p class="muted small">Kodi aún no se ha probado con la biblioteca de un usuario real: si algo no va, avisa.</p>
     </details>
     <p class="muted small">Las credenciales se guardan solo en este navegador y únicamente se envían a tu servidor, nunca a Hispashare ni a ningún otro sitio. Dan acceso a tu servidor: no las compartas.</p>
   </section>
@@ -202,8 +218,8 @@
     <input id="dsRecentMax" type="number" min="0" max="20" step="1" value="6" style="max-width:90px">
     <p class="muted small">Las últimas carpetas usadas salen como atajos en el recuadro del NAS. Pon 0 para no mostrar ninguna.</p>
 
-    <h3>Carpetas de Plex / Jellyfin / Emby</h3>
-    <p class="muted small">Si tienes Plex, Jellyfin o Emby conectado, al enviar algo que ya está en tu biblioteca el recuadro se abre en su carpeta. Lo que aún no tienes se abre en la biblioteca que elijas aquí; para una serie nueva se propone además una carpeta con su nombre (te pregunta antes de crearla).</p>
+    <h3>Carpetas de tu servidor multimedia</h3>
+    <p class="muted small">Si tienes Plex, Jellyfin, Emby o Kodi conectado, al enviar algo que ya está en tu biblioteca el recuadro se abre en su carpeta. Lo que aún no tienes se abre en la biblioteca que elijas aquí; para una serie nueva se propone además una carpeta con su nombre (te pregunta antes de crearla).</p>
     <div class="cols">
       <div>
         <label for="nasLibShow">Biblioteca para series nuevas</label>
@@ -329,7 +345,7 @@
 
   <section id="sec-discover">
     <h2>¿Qué veo esta noche?</h2>
-    <p class="muted">«🎲 ¿Qué veo esta noche?», en la barra de Hispashare, te propone películas una a una según lo que tienes y has visto en Plex, Jellyfin o Emby.</p>
+    <p class="muted">«🎲 ¿Qué veo esta noche?», en la barra de Hispashare, te propone películas una a una según lo que tienes y has visto en Plex, Jellyfin, Emby o Kodi.</p>
     <label for="discoverAlways">Al pulsar ♥ «Lo quiero»</label>
     <select id="discoverAlways">
       <option value="">Preguntar cada vez</option>
