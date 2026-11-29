@@ -268,6 +268,16 @@ Las tres versiones comparten el mismo código; solo cambian el manifiesto y el s
 
 ## Novedades
 
+**4.8.0**
+- **Diseño Inmersivo** (Ajustes → Apariencia, solo en ordenador): portada con los destacados en un carrusel 3D que tiñe la cabecera con los colores de cada carátula, filas de «Novedades», «★ En tu calidad» y «Se parece a lo que ves», y ficha con la cabecera a todo lo ancho. Incluye un **buscador tipo Spotlight**: pulsa **/** en cualquier página y salen resultados mientras escribes.
+- **¿Lo tengo ya?** en las búsquedas: cada resultado dice si está en tu Plex, Jellyfin, Emby o Kodi y en qué calidad («● En tu Plex · 1080p x265»), y avisa si en Hispashare hay una versión mejor que la tuya («● En tu Plex en 720p · hay 1080p»).
+- **Más valoraciones en la ficha:** nota de TMDB y, con una clave gratuita de OMDb (opcional), Rotten Tomatoes, Metacritic, votos de IMDb y premios. En las series, **mapa de calor** con la nota de cada capítulo por temporada.
+- **¿Qué veo esta noche?:** interruptores «Según mi Plex» (para que no se base en tu biblioteca) e «Incluir las que ya tengo».
+- **Emby y Kodi** como servidores, además de Plex y Jellyfin. Con Kodi, lo que ya tienes se pone a reproducir desde la ficha con **▶ Ver en Kodi** (y ▶ en cada episodio). Ninguno de los dos se ha probado aún con la biblioteca de un usuario real: si algo no va, avisa.
+- **Copia de seguridad** (Ajustes → 💾 Copia de seguridad): exporta toda la configuración a un archivo e impórtala en otro navegador. Las contraseñas y claves solo van si lo marcas.
+- La pestaña de los ajustes «Plex / Jellyfin» pasa a llamarse **Servidor multimedia**.
+- Arreglado: los desplegables de bibliotecas en Ajustes → Descargas → NAS podían salir vacíos; ahora se cargan aunque el servidor tarde en leer todo el catálogo y, si no se puede, dicen por qué.
+
 **4.7.1**
 - ¿Qué veo esta noche? sin Plex ni Jellyfin: ya no lee una docena de páginas de Hispashare de golpe cada vez que se le acaban las cartas; ahora pide solo las que hacen falta.
 
