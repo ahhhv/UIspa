@@ -1,6 +1,6 @@
 # UIspa
 
-Extensión para **Chrome**, **Firefox** y **Safari** (experimental) que da a [Hispashare](https://www.hispashare.org) un diseño más limpio y moderno, facilita copiar los enlaces ed2k o enviarlos a Synology Download Station, te deja guardar tus favoritos y, si quieres, te dice qué tienes ya en tu servidor Plex o Jellyfin.
+Extensión para **Chrome**, **Firefox** y **Safari** (experimental) que da a [Hispashare](https://www.hispashare.org) un diseño más limpio y moderno, facilita copiar los enlaces ed2k o enviarlos a Synology Download Station, te deja guardar tus favoritos y, si quieres, te dice qué tienes ya en tu servidor Plex, Jellyfin o Emby.
 
 > Proyecto no oficial. No tiene relación con Hispashare: solo cambia cómo se ve la web en tu navegador y no aloja ni distribuye ningún contenido.
 
@@ -39,7 +39,7 @@ Extensión para **Chrome**, **Firefox** y **Safari** (experimental) que da a [Hi
 - «Seleccionados» / «Todos» en cada versión.
 - Marca **«Recordar esta carpeta»** y se guarda para esa serie (también para sus otras temporadas): la próxima vez el recuadro se abre directamente en ella y basta con pulsar Intro. Las carpetas guardadas se ven y se olvidan en Ajustes → Descargas → NAS.
 - Las últimas carpetas usadas salen como atajos; cuántas, se elige en Ajustes → Descargas → NAS (0 para ninguna).
-- Con **Plex o Jellyfin** conectado, el recuadro se abre en la carpeta del título si ya lo tienes en tu biblioteca. Lo que aún no tienes se abre en la biblioteca que elijas en Ajustes → Descargas → NAS (una para series y otra para películas); para una serie nueva propone una carpeta con su nombre y te pregunta antes de crearla. Todas tus bibliotecas salen como atajos 📺 con su nombre. Si el servidor va en Docker y ve otras rutas (`/tv/…` en vez de `medialibrary/tv/…`), UIspa busca la equivalencia solo; si no la encuentra, se puede escribir en Ajustes → Descargas → NAS.
+- Con **Plex, Jellyfin o Emby** conectado, el recuadro se abre en la carpeta del título si ya lo tienes en tu biblioteca. Lo que aún no tienes se abre en la biblioteca que elijas en Ajustes → Descargas → NAS (una para series y otra para películas); para una serie nueva propone una carpeta con su nombre y te pregunta antes de crearla. Todas tus bibliotecas salen como atajos 📺 con su nombre. Si el servidor va en Docker y ve otras rutas (`/tv/…` en vez de `medialibrary/tv/…`), UIspa busca la equivalencia solo; si no la encuentra, se puede escribir en Ajustes → Descargas → NAS.
 - Al enviar eliges la carpeta navegando por las carpetas del NAS, o escribiéndola. Se abre en la última que usaste, tienes atajos a la carpeta por defecto y a las recientes, y puedes crear carpetas nuevas.
 
 **Favoritos**
@@ -48,10 +48,10 @@ Extensión para **Chrome**, **Firefox** y **Safari** (experimental) que da a [Hi
 - Una vez al día, al abrir la portada, UIspa mira si tus favoritos tienen versiones o capítulos nuevos y los marca como **nuevo** («nueva versión», «+2 archivos») hasta que abres su ficha.
 - Tú eliges dónde se guardan: **en tu cuenta del navegador** (Firefox o Google), para verlos en todos tus ordenadores, o **solo en este navegador**. Al cambiar de opción se mueven solos. En los ajustes también puedes verlos, quitarlos, exportarlos e importarlos.
 
-**Plex o Jellyfin (opcional)**
-- En cada ficha marca qué episodios o películas tienes ya en tu servidor Plex, en Jellyfin o en los dos a la vez (una marca por servidor, en su color).
+**Plex, Jellyfin o Emby (opcional)**
+- En cada ficha marca qué episodios o películas tienes ya en tu servidor Plex, Jellyfin o Emby, o en varios a la vez (una marca por servidor, en su color).
 - Distingue qué versión tienes comparando el tamaño exacto de tus archivos:
-  - **✓ En Plex** / **✓ En Jellyfin**: tienes exactamente ese archivo.
+  - **✓ En Plex** / **✓ En Jellyfin** / **✓ En Emby**: tienes exactamente ese archivo.
   - **≈ En Plex (1080p)**: lo tienes en la misma calidad, en otro archivo.
   - **En Plex en 4K**: lo tienes en otra calidad.
   - **Falta**: no lo tienes.
@@ -79,7 +79,7 @@ La extensión está firmada por Mozilla y **se actualiza sola** cuando se public
 
 Chrome carga la extensión desde esa carpeta, así que no la borres ni la muevas. Para actualizar, descarga la nueva versión, sustituye el contenido de la carpeta y pulsa ↻ en `chrome://extensions`. Funciona en Chrome 116 o posterior, Edge, Brave, Opera y Vivaldi.
 
-> **¿Tenías la versión 1.x de Chrome?** Antes la extensión estaba en la raíz del repositorio y ahora está en la carpeta `chrome/`. Quita la antigua en `chrome://extensions` y carga la nueva como se indica arriba. Tendrás que volver a configurar Plex o Jellyfin.
+> **¿Tenías la versión 1.x de Chrome?** Antes la extensión estaba en la raíz del repositorio y ahora está en la carpeta `chrome/`. Quita la antigua en `chrome://extensions` y carga la nueva como se indica arriba. Tendrás que volver a configurar tu servidor multimedia.
 
 ### Safari (experimental)
 
@@ -109,7 +109,7 @@ Pulsa el botón ◐ de la barra superior de Hispashare (o ve a la pestaña **Apa
 
 - **Tema:** oscuro, claro o automático (sigue el de tu sistema).
 - **Diseño:** Rejilla, Streaming, Lista, Revista o **Inmersivo**. El Inmersivo cambia toda la web:
-  - **Portada:** los destacados en un carrusel 3D que tiñe la cabecera con los colores de cada carátula (◀ ▶ o pasa solo), filas de «Novedades», «★ En tu calidad» y «Se parece a lo que ves» (según tu Plex o Jellyfin) y, debajo, todo en rejilla con el filtro y el orden.
+  - **Portada:** los destacados en un carrusel 3D que tiñe la cabecera con los colores de cada carátula (◀ ▶ o pasa solo), filas de «Novedades», «★ En tu calidad» y «Se parece a lo que ves» (según tu Plex, Jellyfin o Emby) y, debajo, todo en rejilla con el filtro y el orden.
   - **Ficha:** la cabecera a todo lo ancho con el color de la carátula, y las secciones de debajo como paneles.
   - **Buscador tipo Spotlight:** se abre con **/** desde cualquier página (o al pulsar en la caja de búsqueda) y da resultados mientras escribes, con si ya lo tienes en Plex y en qué calidad. ↑↓ para moverse, ↵ abre la ficha, Ctrl/⌘+↵ en otra pestaña.
 - **Calidad preferida:** marca resolución, origen y códec (o elige un preset: Apple TV, Smart TV, Fire TV, Chromecast, Shield, Kodi, móvil, NAS sin conversión por hardware, ahorrar espacio, equilibrado o máxima calidad) y en cada ficha se resaltan con «★ Tu calidad» las versiones que encajan.
@@ -120,9 +120,9 @@ Encima del listado tienes el **filtro rápido** para ver solo películas, series
 
 - **Volver al diseño original:** quita el rediseño; para recuperarlo, pulsa «✨ Vista moderna» abajo a la derecha.
 
-## Conectar con Plex o Jellyfin
+## Conectar con Plex, Jellyfin o Emby
 
-Lo más fácil es el **asistente de configuración**: se abre solo al instalar UIspa y, después, desde el botón **Asistente de configuración** al principio de los ajustes. Te guía paso a paso por la apariencia, Plex o Jellyfin, el NAS y la descarga remota, y en cada paso puedes probar la conexión u omitirlo.
+Lo más fácil es el **asistente de configuración**: se abre solo al instalar UIspa y, después, desde el botón **Asistente de configuración** al principio de los ajustes. Te guía paso a paso por la apariencia, Plex, Jellyfin o Emby, el NAS y la descarga remota, y en cada paso puedes probar la conexión u omitirlo.
 
 Si prefieres hacerlo a mano:
 
@@ -130,10 +130,11 @@ Si prefieres hacerlo a mano:
    - En Hispashare, menú **Más → ⚙ Ajustes de la extensión**.
    - Clic en el icono de UIspa en la barra del navegador (Chrome, Firefox y Safari).
    - **Firefox:** `about:addons` → UIspa → pestaña **Opciones**.
-2. En la pestaña **Plex / Jellyfin**, elige **Plex** o **Jellyfin** (puedes configurar los dos; un punto verde indica los conectados) y escribe la dirección de tu servidor, por ejemplo `http://192.168.1.50:32400` (Plex) o `http://192.168.1.50:8096` (Jellyfin).
+2. En la pestaña **Plex / Jellyfin / Emby**, elige el tuyo (puedes configurar varios; un punto verde indica los conectados) y escribe la dirección de tu servidor, por ejemplo `http://192.168.1.50:32400` (Plex) o `http://192.168.1.50:8096` (Jellyfin y Emby).
 3. Pega la credencial:
    - **Plex:** tu token. En Plex Web abre cualquier película o episodio → **⋯ → Obtener información → Ver XML** y copia lo que va después de `X-Plex-Token=` en la dirección.
    - **Jellyfin:** una clave de API. Con una cuenta de administrador ve a **Panel de control → Claves de API**, pulsa **+** y copia la clave.
+   - **Emby:** una clave de API. Con una cuenta de administrador ve a **Ajustes → Avanzado → Claves de API**, pulsa **Nueva clave de API** y copia la clave. Emby está recién añadido y no se ha probado con un servidor real: si algo no va, avisa.
 4. Pulsa **Guardar**. El navegador te pedirá permiso para acceder solo a esa dirección.
 
 En Safari, abre los ajustes desde el menú **Más** de Hispashare o en **Safari → Ajustes → Extensiones → UIspa → Ajustes**.
@@ -183,7 +184,7 @@ En Firefox, para que se sincronicen entre ordenadores tienes que tener activada 
 
 El botón **🎲 ¿Qué veo esta noche?** de la barra de Hispashare te propone películas una a una, como en Tinder:
 
-- Tus gustos salen de tu **Plex o Jellyfin**: géneros, directores y décadas de tus películas. Lo que has visto y lo que has puntuado alto cuenta más. Cada carta te dice a qué películas tuyas se parece («Se parece a Hero (2002) y Tigre y dragón (2000), que has visto»): con clave de TMDB, según sus recomendaciones; sin ella, las de tu biblioteca del mismo director o de los mismos géneros y época. Primero salen las que se parecen a algo tuyo.
+- Tus gustos salen de tu **Plex, Jellyfin o Emby**: géneros, directores y décadas de tus películas. Lo que has visto y lo que has puntuado alto cuenta más. Cada carta te dice a qué películas tuyas se parece («Se parece a Hero (2002) y Tigre y dragón (2000), que has visto»): con clave de TMDB, según sus recomendaciones; sin ella, las de tu biblioteca del mismo director o de los mismos géneros y época. Primero salen las que se parecen a algo tuyo.
 - Las cartas salen de todo el catálogo de películas de Hispashare, empezando por los géneros que más te gustan, y nunca te propone lo que ya tienes. Puedes filtrar por género, nota mínima y año (1990+, 2000+, 2010+ o 2020+).
 - **←** paso, **↑** favorito, **→** lo quiero (también arrastrando la carta con el ratón o el dedo). «Lo quiero» te deja descargarla ya eligiendo la calidad (NAS, descarga remota, eMule o copiar), guardarla en **📋 Para luego** o abrir la ficha. **↶ Atrás** (o Retroceso) vuelve a la carta anterior deshaciendo lo que hiciste con ella, tantas veces como quieras, aunque recargues la página. Si cierras sin descargar, la película vuelve.
 - Dos interruptores: **Según mi Plex** (apagado, las propuestas no se basan en tu biblioteca, solo en la nota y los filtros) e **Incluir las que ya tengo** (también salen películas que ya tienes, marcadas con «Ya la tienes» o «Ya la has visto»).
@@ -191,7 +192,7 @@ El botón **🎲 ¿Qué veo esta noche?** de la barra de Hispashare te propone p
 
 ## Búsquedas: ¿lo tengo ya?
 
-Con Plex o Jellyfin conectados, cada resultado de una búsqueda dice si ya lo tienes y en qué calidad («● En tu Plex · 1080p x265»), y si en Hispashare hay una versión mejor que la tuya, hasta tu calidad preferida («● En tu Plex en 720p · hay 1080p»). Solo en las búsquedas: en los listados serían demasiadas consultas a tu servidor.
+Con Plex, Jellyfin o Emby conectados, cada resultado de una búsqueda dice si ya lo tienes y en qué calidad («● En tu Plex · 1080p x265»), y si en Hispashare hay una versión mejor que la tuya, hasta tu calidad preferida («● En tu Plex en 720p · hay 1080p»). Solo en las búsquedas: en los listados serían demasiadas consultas a tu servidor.
 
 ## Tráileres y valoraciones
 
@@ -204,13 +205,13 @@ Cada ficha tiene un botón **▶ Ver tráiler**. Sin configurar nada, busca el t
 
 En los ajustes, pestaña **💾 Copia de seguridad**, puedes **exportar** toda la configuración de UIspa a un archivo e **importarla** en otro navegador u ordenador (de Chrome a Firefox, por ejemplo). Va todo: apariencia, calidad preferida, servidores, NAS (con la carpeta de cada serie y las recientes), descarga remota, favoritos y las listas de «¿Qué veo esta noche?».
 
-- Las contraseñas y claves (NAS, descarga remota, Plex, Jellyfin, TMDB y OMDb) solo van si marcas **Incluir contraseñas y claves**, y van sin cifrar: guarda ese archivo con cuidado. Si el archivo no las lleva, al importar se quedan las que ya tengas en ese navegador.
+- Las contraseñas y claves (NAS, descarga remota, Plex, Jellyfin, Emby, TMDB y OMDb) solo van si marcas **Incluir contraseñas y claves**, y van sin cifrar: guarda ese archivo con cuidado. Si el archivo no las lleva, al importar se quedan las que ya tengas en ese navegador.
 - Importar **sustituye** la configuración, los favoritos y las listas de ese navegador por los del archivo. Después te pide con un clic los permisos para conectar con tus servidores.
 
 ## Privacidad
 
 - UIspa no recoge ni envía datos a ningún servidor propio ni de terceros. En Firefox lo declara así en su instalación (`data_collection_permissions: none`).
-- Solo se comunica con Hispashare, para obtener los enlaces que ya ofrece la web, con tu servidor Plex o Jellyfin, tu NAS Synology y tu descarga remota (aMule, aMuTorrent, Rucio o Mularr) si los configuras.
+- Solo se comunica con Hispashare, para obtener los enlaces que ya ofrece la web, con tu servidor Plex, Jellyfin o Emby, tu NAS Synology y tu descarga remota (aMule, aMuTorrent, Rucio o Mularr) si los configuras.
 - Los favoritos se guardan donde elijas: en el almacenamiento sincronizado del navegador (viajan con tu cuenta de Firefox o de Google) o solo en tu navegador. Nunca van a ningún servidor de UIspa.
 - Las direcciones, credenciales y contraseñas se guardan únicamente en tu navegador; la contraseña del NAS viaja en el cuerpo de la petición, nunca en la dirección. Las consultas salen de la extensión, no de la página, así que la web nunca las ve. Del servidor solo se usan el tamaño y la resolución de los archivos, nunca sus rutas.
 
@@ -222,7 +223,7 @@ En los ajustes, pestaña **💾 Copia de seguridad**, puedes **exportar** toda l
 | `clipboardWrite` (y `offscreen` en Chrome) | Copiar enlaces al portapapeles, también desde atajos y menús |
 | `contextMenus` | Opciones del menú del botón derecho |
 | `storage` | Guardar la configuración, la apariencia y los favoritos (en tu navegador o sincronizados con tu cuenta, según elijas) |
-| Acceso opcional a la dirección de tu servidor o NAS | Solo se pide si configuras Plex, Jellyfin, Synology o una descarga remota, y únicamente para esa dirección |
+| Acceso opcional a la dirección de tu servidor o NAS | Solo se pide si configuras Plex, Jellyfin, Emby, Synology o una descarga remota, y únicamente para esa dirección |
 | Acceso opcional a `api.themoviedb.org` | Solo si pones una clave de TMDB para los tráileres |
 | Acceso opcional a `www.omdbapi.com` | Solo si pones una clave de OMDb para las valoraciones |
 
@@ -243,16 +244,16 @@ Las tres versiones comparten el mismo código; solo cambian el manifiesto y el s
 | `manifest.json` | Definición de la extensión |
 | `theme-early.js`, `theme.js`, `theme.css` | Rediseño de la web: apariencia, scroll infinito, versiones plegables y temporadas |
 | `content.js`, `content.css` | Botones de copiar, eMule, descarga remota y NAS (también «los que faltan») y avisos |
-| `media.js` | Marcas de Plex o Jellyfin en las fichas |
+| `media.js` | Marcas de Plex, Jellyfin o Emby en las fichas |
 | `background.js` | Segundo plano: atajos y menús |
-| `media-bg.js`, `plex-bg.js`, `jellyfin-bg.js` | Consultas al servidor multimedia |
+| `media-bg.js`, `plex-bg.js`, `jellyfin-bg.js` | Consultas al servidor multimedia (`jellyfin-bg.js` sirve para Jellyfin y Emby) |
 | `synology-bg.js` | Envío de enlaces a Download Station y exploración de carpetas |
 | `amule-bg.js` | Envío de enlaces a la descarga remota (aMule, aMuTorrent, Rucio o Mularr) |
 | `favorites.js` | Favoritos: estrellas, fila de la portada y aviso de novedades |
 | `discover.js`, `discover.css` | ¿Qué veo esta noche? (cartas tipo Tinder) y estilos del tráiler |
 | `trailer.js`, `tmdb-bg.js` | Botón del tráiler en la ficha y conexión opcional con TMDB |
 | `ratings.js`, `omdb-bg.js` | Más valoraciones en la ficha (TMDB, Rotten Tomatoes, Metacritic, premios) y mapa de calor de capítulos (OMDb) |
-| `plex-search.js` | En las búsquedas, si ya lo tienes en Plex / Jellyfin y en qué calidad |
+| `plex-search.js` | En las búsquedas, si ya lo tienes en tu servidor y en qué calidad |
 | `immersive.css`, `spotlight.js` | Diseño Inmersivo y su buscador tipo Spotlight |
 | `setup-bg.js` | Abre el asistente de configuración al instalar |
 | `offscreen.html`, `offscreen.js` | Solo Chrome: copia al portapapeles desde segundo plano |

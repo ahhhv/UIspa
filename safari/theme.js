@@ -190,7 +190,7 @@
       h("div", { class: "hcm-top-inner" },
         h("a", { class: "hcm-logo", href: "/" }, h("span", {}, "Hispa"), "Share"),
         h("nav", { class: "hcm-nav" }, genreMenus, popular,
-          h("a", { class: "hcm-dd-btn hcm-discover-btn", href: "#que-veo", title: "Películas que te pueden gustar, según tu Plex o Jellyfin" }, "🎲 ¿Qué veo esta noche?"),
+          h("a", { class: "hcm-dd-btn hcm-discover-btn", href: "#que-veo", title: "Películas que te pueden gustar, según tu Plex, Jellyfin o Emby" }, "🎲 ¿Qué veo esta noche?"),
           h("div", { class: "hcm-dd" },
           h("button", { type: "button", class: "hcm-dd-btn" }, "Más", h("span", { class: "hcm-caret" }, "▾")),
           h("div", { class: "hcm-dd-menu" }, menuLinks, openSettings()))),

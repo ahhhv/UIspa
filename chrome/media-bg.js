@@ -1,11 +1,11 @@
-// UIspa · capa común para servidores multimedia (Plex y/o Jellyfin).
+// UIspa · capa común para servidores multimedia (Plex, Jellyfin y Emby, uno o varios).
 // Busca el título en todos los servidores configurados y responde a la página con un
 // formato único. Las peticiones salen del segundo plano de la extensión, así
 // que tus credenciales nunca llegan a la web.
 (() => {
   const api = typeof browser !== "undefined" ? browser : chrome;
   const servers = globalThis.__uispaServers || {};
-  const KEYS = ["server", "plexUrl", "plexToken", "jfUrl", "jfKey"];
+  const KEYS = ["server", "plexUrl", "plexToken", "jfUrl", "jfKey", "embyUrl", "embyKey"];
 
   // Servidores configurados: todos los que tengan dirección y credencial.
   async function activeAll() {
@@ -125,7 +125,8 @@
     if (msg?.action === "media-test") {
       const srv = servers[msg.server];
       if (!srv) { sendResponse({ ok: false, error: "Servidor desconocido" }); return; }
-      const cfg = msg.server === "plex" ? srv.config({ plexUrl: msg.url, plexToken: msg.token }) : srv.config({ jfUrl: msg.url, jfKey: msg.token });
+      const cfg = msg.server === "plex" ? srv.config({ plexUrl: msg.url, plexToken: msg.token })
+        : msg.server === "emby" ? srv.config({ embyUrl: msg.url, embyKey: msg.token }) : srv.config({ jfUrl: msg.url, jfKey: msg.token });
       srv.test(cfg).then((r) => sendResponse({ ok: true, ...r }), (e) => sendResponse({ ok: false, error: e.message }));
       return true;
     }

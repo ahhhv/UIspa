@@ -327,7 +327,7 @@
       h("input", { type: "checkbox", "data-k": key, onchange: (e) => { prefs[key] = e.target.checked; savePrefs(); restart(); } }), h("span", {}, label));
     const plexBox = h("div", { class: "hcm-disc-switches" },
       sw("usePlex", "Según mi Plex", "Las propuestas se basan en lo que tienes y has visto. Apagado: solo por nota y filtros"),
-      sw("includeOwned", "Incluir las que ya tengo", "Que también salgan películas que ya están en tu Plex o Jellyfin"));
+      sw("includeOwned", "Incluir las que ya tengo", "Que también salgan películas que ya están en tu Plex, Jellyfin o Emby"));
     laterBtn = h("button", { type: "button", class: "hcm-disc-later", onclick: () => showLater() });
     notice = h("p", { class: "hcm-disc-notice", hidden: true });
     stage = h("div", { class: "hcm-disc-stage" });
@@ -408,7 +408,7 @@
     if (!view) return;
     paintHead();
     notice.hidden = !!taste?.configured || !taste;
-    if (!taste?.configured) notice.textContent = "Conecta Plex o Jellyfin en los ajustes de UIspa para que te proponga según lo que ves. Mientras, te enseño las películas por nota.";
+    if (!taste?.configured) notice.textContent = "Conecta Plex, Jellyfin o Emby en los ajustes de UIspa para que te proponga según lo que ves. Mientras, te enseño las películas por nota.";
     if (current && stage.querySelector(".hcm-disc-card:not(.hcm-out)")?.__d === current) return;
     stage.querySelectorAll(".hcm-disc-card:not(.hcm-out), .hcm-disc-empty, .hcm-disc-back").forEach((x) => x.remove());
     if (!current) {

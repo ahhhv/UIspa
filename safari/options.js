@@ -1,4 +1,4 @@
-// UIspa · página de ajustes (conexión con Plex o Jellyfin)
+// UIspa · página de ajustes
 const api = typeof browser !== "undefined" ? browser : chrome;
 const $ = (id) => document.getElementById(id);
 const status = $("status");
@@ -11,6 +11,10 @@ const SERVERS = {
   jellyfin: {
     name: "Jellyfin", port: "8096", urlKey: "jfUrl", tokenKey: "jfKey",
     tokenLabel: "Clave de API de Jellyfin", missing: "Falta la clave de API de Jellyfin.", placeholder: "http://192.168.1.50:8096", tokenPlaceholder: "clave de 32 caracteres"
+  },
+  emby: {
+    name: "Emby", port: "8096", urlKey: "embyUrl", tokenKey: "embyKey",
+    tokenLabel: "Clave de API de Emby", missing: "Falta la clave de API de Emby.", placeholder: "http://192.168.1.50:8096", tokenPlaceholder: "clave de 32 caracteres"
   }
 };
 let stored = {};
@@ -29,7 +33,9 @@ function normalizeUrl(raw, port) {
   try {
     const u = new URL(v);
     if (!u.port && u.protocol === "http:" && !/plex\.direct$/i.test(u.hostname)) u.port = port;
-    // se conserva la ruta por si Jellyfin está en un subdirectorio (/jellyfin)
+    // se conserva la ruta por si Jellyfin está en un subdirectorio (/jellyfin);
+    // la de la web de Emby (/emby, /web/index.html) sobra
+    if (port === "8096") u.pathname = u.pathname.replace(/\/(emby|web)(\/.*)?$/i, "");
     return (u.origin + u.pathname).replace(/\/+$/, "");
   } catch (_) { return null; }
 }
@@ -73,7 +79,7 @@ async function releaseHost(url) {
   if (!url) return;
   try {
     const pat = hostPattern(url);
-    const s = await api.storage.local.get(["plexUrl", "jfUrl", "dsUrl", "amUrl"]);
+    const s = await api.storage.local.get(["plexUrl", "jfUrl", "embyUrl", "dsUrl", "amUrl"]);
     const inUse = Object.values(s).some((u) => { try { return u && hostPattern(u) === pat; } catch (_) { return false; } });
     if (!inUse) await api.permissions.remove({ origins: [pat] });
   } catch (_) {}
@@ -147,10 +153,10 @@ $("show").addEventListener("click", () => {
 
 document.querySelectorAll("input[name=server]").forEach((r) => r.addEventListener("change", showServer));
 
-api.storage.local.get(["server", "plexUrl", "plexToken", "jfUrl", "jfKey"]).then((s) => {
+api.storage.local.get(["server", "plexUrl", "plexToken", "jfUrl", "jfKey", "embyUrl", "embyKey"]).then((s) => {
   stored = s;
-  // Se abre en Plex salvo que solo esté configurado Jellyfin
-  const id = !isSet("plex") && isSet("jellyfin") ? "jellyfin" : "plex";
+  // Se abre en Plex salvo que solo esté configurado otro
+  const id = isSet("plex") ? "plex" : ["jellyfin", "emby"].find(isSet) || "plex";
   document.querySelector(`input[name=server][value=${id}]`).checked = true;
   showServer();
 });
@@ -377,8 +383,8 @@ loadLook();
 const uiNav = (() => {
   const TABS = [
     { id: "apariencia", label: "🎨 Apariencia", secs: ["sec-look"] },
-    { id: "multimedia", label: "📺 Plex / Jellyfin", secs: ["sec-media"],
-      dot: (s) => !!((s.plexUrl && s.plexToken) || (s.jfUrl && s.jfKey)) },
+    { id: "multimedia", label: "📺 Plex / Jellyfin / Emby", secs: ["sec-media"],
+      dot: (s) => !!((s.plexUrl && s.plexToken) || (s.jfUrl && s.jfKey) || (s.embyUrl && s.embyKey)) },
     { id: "descargas", label: "⬇ Descargas", subs: [
       { id: "local", label: "En este ordenador", sec: "sec-local" },
       { id: "nas", label: "NAS Synology", sec: "sec-nas", dot: (s) => !!(s.dsUrl && s.dsUser && s.dsPass) },
@@ -390,7 +396,7 @@ const uiNav = (() => {
     { id: "copia", label: "💾 Copia de seguridad", secs: ["sec-backup"] }
   ];
   TABS[2].dot = (s) => TABS[2].subs.some((x) => x.dot?.(s));
-  const KEYS = ["plexUrl", "plexToken", "jfUrl", "jfKey", "dsUrl", "dsUser", "dsPass", "amUrl", "tmdbKey", "omdbKey"];
+  const KEYS = ["plexUrl", "plexToken", "jfUrl", "jfKey", "embyUrl", "embyKey", "dsUrl", "dsUser", "dsPass", "amUrl", "tmdbKey", "omdbKey"];
   let cur = "apariencia", sub = "local";
 
   const mk = (label, onclick) => {
@@ -464,7 +470,7 @@ const uiNav = (() => {
   const STEPS = [
     { id: "sec-welcome", name: "Bienvenida", intro: "" },
     { id: "sec-look", name: "Apariencia", intro: "Elige cómo quieres ver Hispashare. Se guarda al momento." },
-    { id: "sec-media", name: "Plex / Jellyfin", intro: "Si tienes Plex o Jellyfin, conéctalo para ver en cada ficha qué ya tienes. Puedes configurar los dos (pestañas). Si no usas ninguno, pulsa Omitir.",
+    { id: "sec-media", name: "Plex / Jellyfin / Emby", intro: "Si tienes Plex, Jellyfin o Emby, conéctalo para ver en cada ficha qué ya tienes. Puedes configurar varios (pestañas). Si no usas ninguno, pulsa Omitir.",
       dirty: () => {
         const s = SERVERS[current()];
         const url = $("url").value.trim(), token = $("token").value.trim();
@@ -509,7 +515,7 @@ const uiNav = (() => {
     window.scrollTo({ top: 0 });
   }
   async function summary() {
-    const s = await api.storage.local.get(["plexUrl", "plexToken", "jfUrl", "jfKey", "dsUrl", "dsUser", "dsPass", "amType", "amUrl", "amPass", "look"]);
+    const s = await api.storage.local.get(["plexUrl", "plexToken", "jfUrl", "jfKey", "embyUrl", "embyKey", "dsUrl", "dsUser", "dsPass", "amType", "amUrl", "amPass", "look"]);
     const ul = $("wizSummary");
     ul.textContent = "";
     const theme = { dark: "oscuro", light: "claro", auto: "automático" }[s.look?.theme || "dark"];
@@ -517,6 +523,7 @@ const uiNav = (() => {
       `Tema ${theme}.`,
       s.plexUrl && s.plexToken ? "✓ Plex conectado." : "Plex: sin configurar.",
       s.jfUrl && s.jfKey ? "✓ Jellyfin conectado." : "Jellyfin: sin configurar.",
+      s.embyUrl && s.embyKey ? "✓ Emby conectado." : "Emby: sin configurar.",
       s.dsUrl && s.dsUser && s.dsPass ? "✓ NAS conectado (botones 📥)." : "NAS: sin configurar.",
       s.amUrl && (s.amPass || (s.amType && s.amType !== "amuleapi" && s.amType !== "mularr")) ? `✓ Descarga remota conectada: ${{ amutorrent: "aMuTorrent", rucio: "Rucio", mularr: "Mularr" }[s.amType] || "aMule"} (botones 🐳).` : "Descarga remota: sin configurar."
     ];
@@ -726,7 +733,7 @@ const uiNav = (() => {
     $("qprefClear").addEventListener("click", () => { chosen = null; show(null); save(); });
   })();
 
-  // Bibliotecas por defecto para lo que aún no está en Plex / Jellyfin
+  // Bibliotecas por defecto para lo que aún no está en Plex / Jellyfin / Emby
   async function loadLibraries() {
     const selS = $("nasLibShow"), selM = $("nasLibMovie"), noteEl = $("nasLibNote");
     if (!selS) return;
@@ -745,7 +752,7 @@ const uiNav = (() => {
     fill(selS, r?.show || [], nasLibShow);
     fill(selM, r?.movie || [], nasLibMovie);
     noteEl.textContent = !r?.ok ? (r?.error || "No se pudieron leer las bibliotecas")
-      : r.problem || (!r.show.length && !r.movie.length ? "Conecta Plex o Jellyfin y el NAS para elegir las bibliotecas." : "");
+      : r.problem || (!r.show.length && !r.movie.length ? "Conecta Plex, Jellyfin o Emby y el NAS para elegir las bibliotecas." : "");
     noteEl.classList.toggle("err", !r?.ok);
   }
   for (const [id, key] of [["nasLibShow", "nasLibShow"], ["nasLibMovie", "nasLibMovie"]]) {
@@ -990,7 +997,7 @@ const uiNav = (() => {
 // Archivo JSON con todo lo de storage.local (y storage.sync, donde pueden ir los
 // favoritos), menos las cachés. Las contraseñas y claves solo si se marca la casilla.
 {
-  const SECRETS = ["plexToken", "jfKey", "dsPass", "amPass", "tmdbKey", "omdbKey"];
+  const SECRETS = ["plexToken", "jfKey", "embyKey", "dsPass", "amPass", "tmdbKey", "omdbKey"];
   const SKIP = (k) => /Cache$/.test(k);              // cachés: se rehacen solas
   const say = (msg, cls = "") => { const st = $("bkStatus"); st.className = cls; st.textContent = msg; };
   const version = api.runtime.getManifest().version;
@@ -1045,7 +1052,7 @@ const uiNav = (() => {
     // permisos de las direcciones de la copia (hay que darlos con un clic)
     const s = await api.storage.local.get(null);
     const origins = new Set();
-    for (const k of ["plexUrl", "jfUrl", "dsUrl", "amUrl"]) if (s[k]) { try { origins.add(hostPattern(s[k])); } catch (_) {} }
+    for (const k of ["plexUrl", "jfUrl", "embyUrl", "dsUrl", "amUrl"]) if (s[k]) { try { origins.add(hostPattern(s[k])); } catch (_) {} }
     if (s.tmdbKey) origins.add("https://api.themoviedb.org/*");
     if (s.omdbKey) origins.add("https://www.omdbapi.com/*");
     pending = [];

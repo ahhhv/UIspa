@@ -113,11 +113,12 @@
 
   <section id="sec-media">
     <h2>Servidor multimedia</h2>
-    <p class="muted">Si lo configuras, cada ficha de Hispashare te dirá qué episodios o películas ya tienes, y en qué versión. Puedes conectar Plex, Jellyfin o los dos a la vez. Es opcional: sin configurarlo, la extensión funciona igual.</p>
+    <p class="muted">Si lo configuras, cada ficha de Hispashare te dirá qué episodios o películas ya tienes, y en qué versión. Puedes conectar Plex, Jellyfin, Emby o varios a la vez. Es opcional: sin configurarlo, la extensión funciona igual.</p>
 
     <div class="tabs" role="radiogroup" aria-label="Servidor que estás configurando">
       <label class="tab"><input type="radio" name="server" value="plex" checked> Plex <span class="dot" data-dot="plex" title="Sin configurar"></span></label>
       <label class="tab"><input type="radio" name="server" value="jellyfin"> Jellyfin <span class="dot" data-dot="jellyfin" title="Sin configurar"></span></label>
+      <label class="tab"><input type="radio" name="server" value="emby"> Emby <span class="dot" data-dot="emby" title="Sin configurar"></span></label>
     </div>
 
     <label for="url">Dirección del servidor</label>
@@ -148,6 +149,13 @@
       <ol>
         <li><b>Dirección:</b> la misma con la que abres Jellyfin en el navegador, normalmente con el puerto <code>8096</code>, por ejemplo <code>http://192.168.1.50:8096</code>.</li>
         <li><b>Clave de API:</b> en Jellyfin entra con una cuenta de administrador y ve a <b>Panel de control → Claves de API</b> (en algunas versiones, <b>Avanzado → Claves de API</b>). Pulsa <b>+</b>, ponle de nombre «UIspa» y copia la clave que se crea.</li>
+      </ol>
+    </details>
+    <details data-for="emby" hidden>
+      <summary>¿Dónde encuentro la dirección y la clave de Emby?</summary>
+      <ol>
+        <li><b>Dirección:</b> la misma con la que abres Emby en el navegador, normalmente con el puerto <code>8096</code>, por ejemplo <code>http://192.168.1.50:8096</code> (sin el <code>/web/index.html</code> del final).</li>
+        <li><b>Clave de API:</b> en Emby entra con una cuenta de administrador y ve a <b>Ajustes (rueda) → Avanzado → Claves de API</b>. Pulsa <b>Nueva clave de API</b>, ponle de nombre «UIspa» y copia la clave que se crea.</li>
       </ol>
     </details>
     <p class="muted small">Las credenciales se guardan solo en este navegador y únicamente se envían a tu servidor, nunca a Hispashare ni a ningún otro sitio. Dan acceso a tu servidor: no las compartas.</p>
@@ -194,8 +202,8 @@
     <input id="dsRecentMax" type="number" min="0" max="20" step="1" value="6" style="max-width:90px">
     <p class="muted small">Las últimas carpetas usadas salen como atajos en el recuadro del NAS. Pon 0 para no mostrar ninguna.</p>
 
-    <h3>Carpetas de Plex / Jellyfin</h3>
-    <p class="muted small">Si tienes Plex o Jellyfin conectado, al enviar algo que ya está en tu biblioteca el recuadro se abre en su carpeta. Lo que aún no tienes se abre en la biblioteca que elijas aquí; para una serie nueva se propone además una carpeta con su nombre (te pregunta antes de crearla).</p>
+    <h3>Carpetas de Plex / Jellyfin / Emby</h3>
+    <p class="muted small">Si tienes Plex, Jellyfin o Emby conectado, al enviar algo que ya está en tu biblioteca el recuadro se abre en su carpeta. Lo que aún no tienes se abre en la biblioteca que elijas aquí; para una serie nueva se propone además una carpeta con su nombre (te pregunta antes de crearla).</p>
     <div class="cols">
       <div>
         <label for="nasLibShow">Biblioteca para series nuevas</label>
@@ -321,7 +329,7 @@
 
   <section id="sec-discover">
     <h2>¿Qué veo esta noche?</h2>
-    <p class="muted">«🎲 ¿Qué veo esta noche?», en la barra de Hispashare, te propone películas una a una según lo que tienes y has visto en Plex o Jellyfin.</p>
+    <p class="muted">«🎲 ¿Qué veo esta noche?», en la barra de Hispashare, te propone películas una a una según lo que tienes y has visto en Plex, Jellyfin o Emby.</p>
     <label for="discoverAlways">Al pulsar ♥ «Lo quiero»</label>
     <select id="discoverAlways">
       <option value="">Preguntar cada vez</option>

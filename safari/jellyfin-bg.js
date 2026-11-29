@@ -1,28 +1,29 @@
-// UIspa · conector de Jellyfin (segundo plano).
-// Devuelve los datos en el formato común que usa media-bg.js.
+// UIspa · conectores de Jellyfin y Emby (segundo plano).
+// Jellyfin nació de Emby y sus API son casi iguales: el mismo código sirve para
+// los dos, cambiando la ruta base (Emby va en /emby), la forma de mandar la clave
+// y las claves de los ajustes. Devuelven los datos en el formato común de media-bg.js.
 (() => {
   const servers = (globalThis.__uispaServers = globalThis.__uispaServers || {});
   const TTL = 10 * 60 * 1000;
+
+  function makeServer({ name, urlKey, keyKey, base = "", header }) {
   const mem = { lists: new Map() };
 
   async function get(cfg, path, params = {}) {
-    const u = new URL(cfg.url + path);
+    const u = new URL(cfg.url + base + path);
     for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
     let res;
     try {
-      res = await fetch(u, {
-        headers: {
-          Accept: "application/json",
-          Authorization: `MediaBrowser Client="UIspa", Device="Navegador", DeviceId="uispa-extension", Version="1.0", Token="${cfg.key}"`
-        }
-      });
+      res = await fetch(u, { headers: { Accept: "application/json", ...header(cfg.key) } });
     } catch (e) {
-      throw new Error(await globalThis.__uispaNoReach(cfg.url, "No se puede conectar con el servidor Jellyfin"));
+      throw new Error(await globalThis.__uispaNoReach(cfg.url, `No se puede conectar con el servidor ${name}`));
     }
-    if (res.status === 401 || res.status === 403) throw new Error("La clave de API de Jellyfin no es válida");
-    if (!res.ok) throw new Error("Jellyfin respondió con el error " + res.status);
+    if (res.status === 401 || res.status === 403) throw new Error(`La clave de API de ${name} no es válida`);
+    if (!res.ok) throw new Error(`${name} respondió con el error ${res.status}`);
     return res.json();
   }
+  // Emby da las bibliotecas como lista o como { Items: [...] } según la versión
+  const list = (r) => (Array.isArray(r) ? r : r?.Items || []);
 
   // Resolución a partir de la pista de vídeo (Jellyfin da ancho y alto)
   function resOf(source) {
@@ -39,10 +40,11 @@
 
   const kinds = { show: "Series", movie: "Movie" };
 
-  servers.jellyfin = {
-    name: "Jellyfin",
-    configured: (s) => !!(s.jfUrl && s.jfKey),
-    config: (s) => ({ url: String(s.jfUrl).replace(/\/+$/, ""), key: String(s.jfKey).trim() }),
+  return {
+    name,
+    configured: (s) => !!(s[urlKey] && s[keyKey]),
+    // sin barra final ni «/emby» o «/web…» si se pegó la dirección de la web
+    config: (s) => ({ url: String(s[urlKey]).replace(/\/+$/, "").replace(/\/(emby|web)(\/.*)?$/i, ""), key: String(s[keyKey]).trim() }),
 
     async catalog(cfg, type) {
       const hit = mem.lists.get(type);
@@ -72,7 +74,7 @@
     async episodes(cfg, item) {
       const r = await get(cfg, `/Shows/${item.id}/Episodes`, { Fields: "MediaSources" });
       return (r.Items || [])
-        .filter((e) => e.LocationType !== "Virtual") // episodios que faltan pero Jellyfin conoce
+        .filter((e) => e.LocationType !== "Virtual") // episodios que faltan pero el servidor conoce
         .map((e) => {
           const files = filesOf(e);
           return { s: e.ParentIndexNumber, e: e.IndexNumber, res: files.map((f) => f.res).filter(Boolean), files };
@@ -88,8 +90,8 @@
     // Carpetas en el disco del servidor: la de la serie y las de las bibliotecas
     async folders(cfg, item, type) {
       const want = type === "show" ? "tvshows" : "movies";
-      const vf = await get(cfg, "/Library/VirtualFolders");
-      const libraries = (vf || []).filter((f) => f.CollectionType === want)
+      const vf = list(await get(cfg, "/Library/VirtualFolders"));
+      const libraries = vf.filter((f) => f.CollectionType === want)
         .flatMap((f) => (f.Locations || []).map((path) => ({ name: f.Name, path })));
       const own = type === "show" ? item?.path || null : null;
       // la biblioteca que contiene el título, primero
@@ -99,15 +101,25 @@
 
     async test(cfg) {
       const info = await get(cfg, "/System/Info");
-      const folders = await get(cfg, "/Library/VirtualFolders");
+      const folders = list(await get(cfg, "/Library/VirtualFolders"));
       const map = { tvshows: "show", movies: "movie" };
       return {
-        name: info.ServerName || "Jellyfin",
-        sections: (folders || []).filter((f) => map[f.CollectionType]).map((f) => ({ title: f.Name, type: map[f.CollectionType] }))
+        name: info.ServerName || name,
+        sections: folders.filter((f) => map[f.CollectionType]).map((f) => ({ title: f.Name, type: map[f.CollectionType] }))
       };
     },
 
     reset() { mem.lists.clear(); },
     mem
   };
+  }
+
+  servers.jellyfin = makeServer({
+    name: "Jellyfin", urlKey: "jfUrl", keyKey: "jfKey",
+    header: (key) => ({ Authorization: `MediaBrowser Client="UIspa", Device="Navegador", DeviceId="uispa-extension", Version="1.0", Token="${key}"` })
+  });
+  servers.emby = makeServer({
+    name: "Emby", urlKey: "embyUrl", keyKey: "embyKey", base: "/emby",
+    header: (key) => ({ "X-Emby-Token": key })
+  });
 })();
