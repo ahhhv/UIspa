@@ -60,27 +60,9 @@
     return r === "4k" ? "4K" : r === "sd" ? "SD" : /^\d+$/.test(r) ? r + "p" : r.toUpperCase();
   };
 
-  // Código de IMDb corregido a mano («¿No es esta?», bajo las notas de la ficha).
-  // Se guarda por serie (vale para todas sus temporadas) o por película y año, y lo
-  // usa todo: notas, tráiler, fondo, «ya lo tienes» y la carpeta del NAS.
-  let fixes = {};
-  const fixReady = api.storage.local.get("imdbFix").then((s) => { fixes = s.imdbFix || {}; }, () => {});
-  const normT = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-  const fixKey = (type, t, year) => (type === "show" ? `show:${normT(t)}` : `movie:${normT(t)}:${year || ""}`);
-  async function saveFix(info, imdb) {
-    const { imdbFix: all = {} } = await api.storage.local.get("imdbFix");
-    if (!imdb || imdb === info.hispaImdb) delete all[info.fixKey];
-    else all[info.fixKey] = { imdb, title: info.title, year: info.year, at: Date.now() };
-    await api.storage.local.set({ imdbFix: all });
-    fixes = all;
-  }
-  globalThis.__uispaImdbFix = { set: saveFix, clear: (info) => saveFix(info, null) };
-
   // Datos del título a partir de la ficha original (también existe con el rediseño)
-  // Lo usa también el recuadro del NAS (content.js) para proponer la carpeta.
-  // __uispaTitleInfoReady espera a tener las correcciones de IMDb cargadas.
+  // Lo usa también el recuadro del NAS (content.js) para proponer la carpeta
   globalThis.__uispaTitleInfo = () => titleInfo();
-  globalThis.__uispaTitleInfoReady = () => fixReady.then(() => titleInfo());
   function titleInfo() {
     const r2 = $("td.R2");
     if (!r2) return null;
@@ -91,13 +73,10 @@
     const year = Number((small.match(/\d{4}/) || [])[0]) || null;
     const origP = $$("p.INFO", r2).find((p) => /T[íi]tulo original/i.test(txt($("strong", p))));
     const originalTitle = origP ? txt(origP).replace(/^.*?:\s*/, "").replace(/\s*\([^)]*\)\s*$/, "") : "";
-    const hispaImdb = (($("a[href*='imdb.com/title/']")?.href || "").match(/tt\d+/) || [])[0] || null;
+    const imdb = (($("a[href*='imdb.com/title/']")?.href || "").match(/tt\d+/) || [])[0] || null;
     const genreP = $$("p.INFO", r2).find((p) => /G[ée]nero/i.test(txt($("strong", p))));
     const isShow = /Series\s*>/i.test(txt(genreP)) || rows().some((r) => r.ep);
-    const type = isShow ? "show" : "movie";
-    const key = fixKey(type, originalTitle || title, year);
-    const fixed = fixes[key]?.imdb || null;
-    return { title, originalTitle, year, imdb: fixed || hispaImdb, hispaImdb, imdbFixed: !!fixed, fixKey: key, type };
+    return { title, originalTitle, year, imdb, type: isShow ? "show" : "movie" };
   }
 
   // Filas de descarga con su episodio, tamaño y versión. Se localizan por el
@@ -243,7 +222,6 @@
   }
 
   async function run() {
-    await fixReady;
     const info = titleInfo();
     if (!info) return;
     let res;

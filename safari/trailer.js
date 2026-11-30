@@ -16,7 +16,7 @@
 
   const hero = document.querySelector(".hcm-hero");
   const infoBox = hero?.querySelector(".hcm-hero-info");
-  let info = globalThis.__uispaTitleInfo?.();
+  const info = globalThis.__uispaTitleInfo?.();
   if (!hero || !infoBox || !info?.title) return;
 
   const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter((k) => k != null)); return e; };
@@ -131,9 +131,8 @@
   if (wantsTrailer) setTimeout(autoPlay, 2500);
 
   // TMDB (si hay clave): imagen horizontal de fondo y el tráiler exacto
-  // (con el código de IMDb corregido a mano, si lo hay)
-  (globalThis.__uispaTitleInfoReady?.() || Promise.resolve(info)).then((i) => { info = i || info; return api?.runtime?.sendMessage({ action: "tmdb-info", query: { imdb: info.imdb, title: info.originalTitle || info.title, year: info.year, type: info.type } }); })
-    .then((r) => {
+  api?.runtime?.sendMessage({ action: "tmdb-info", query: { imdb: info.imdb, title: info.originalTitle || info.title, year: info.year, type: info.type } })
+    ?.then?.((r) => {
       if (!r?.configured || !r.found) { autoPlay(); return; }
       tmdb = r;
       autoPlay();

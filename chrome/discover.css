@@ -180,24 +180,10 @@ html.hcm .hcm-hm-9 { background: #1a9850; color: #fff; } html.hcm .hcm-hm-8 { ba
 html.hcm .hcm-hm-75 { background: #a6d96a; } html.hcm .hcm-hm-7 { background: #d9ef8b; }
 html.hcm .hcm-hm-6 { background: #fee08b; } html.hcm .hcm-hm-5 { background: #fdae61; }
 html.hcm .hcm-hm-4 { background: #f46d43; color: #fff; } html.hcm .hcm-hm-na { background: var(--surface-2); color: var(--muted); }
-/* «Notas de: … · ¿No es esta?» bajo las notas de la ficha */
-html.hcm .hcm-src { margin: 8px 0 2px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
-html.hcm .hcm-src b { color: var(--text); font-weight: 600; }
-html.hcm .hcm-src a { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
-html.hcm .hcm-src a:hover { color: var(--accent); text-decoration-style: solid; }
-html.hcm .hcm-src-fixed { color: #6fcf8f; }
-html.hcm .hcm-src-guess { color: #e0a84a; margin-top: 2px; }
-html.hcm .hcm-src-open { max-width: 560px; }
-html.hcm .hcm-src-row { display: flex; gap: 6px; }
-html.hcm .hcm-src-input { flex: 1; min-width: 0; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line, rgba(255,255,255,.18));
-  background: rgba(0,0,0,.25); color: var(--text); font: inherit; font-size: 13px; }
-html.hcm .hcm-src-input:focus { outline: none; border-color: var(--accent); }
-html.hcm .hcm-src-btn { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink, #1a1400);
-  font: 600 12.5px system-ui, -apple-system, "Segoe UI", sans-serif; cursor: pointer; }
-html.hcm .hcm-src-btn:disabled { opacity: .6; cursor: progress; }
-html.hcm .hcm-src-ghost { background: transparent; color: var(--text); border-color: var(--line, rgba(255,255,255,.25)); }
-html.hcm .hcm-src-help { margin-top: 6px; }
-html.hcm .hcm-src-err { color: #f07b6b; margin-top: 4px; }
-html.hcm .hcm-src-err:empty { display: none; }
+html.hcm .hcm-hm-which { margin: -4px 0 12px; font-size: 13px; color: var(--muted); }
+html.hcm .hcm-hm-which b { color: var(--text); font-weight: 600; }
+html.hcm .hcm-hm-which a { color: var(--accent); text-decoration: none; }
+html.hcm .hcm-hm-which a:hover { text-decoration: underline; }
+html.hcm .hcm-hm-guess { color: #e0a84a; }
 html.hcm .hcm-hm-legend { display: flex; align-items: center; gap: 4px; margin-top: 10px; font-size: 12px; color: var(--muted); }
 html.hcm .hcm-hm-legend i { width: 16px; height: 12px; border-radius: 3px; display: inline-block; }
