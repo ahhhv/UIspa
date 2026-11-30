@@ -202,6 +202,8 @@ Cada ficha tiene un botón **▶ Ver tráiler**. Sin configurar nada, busca el t
 
 - **[TMDB](https://www.themoviedb.org/settings/api):** la cabecera de la ficha usa una imagen horizontal de fondo, el tráiler se ve encima de la página (en español si lo hay; si YouTube bloquea uno en España, salta solo al siguiente) y se añade la nota de TMDB.
 - **[OMDb](https://www.omdbapi.com/apikey.aspx)** (1000 consultas al día): la nota de la crítica de **Rotten Tomatoes**, la de **Metacritic**, los votos de IMDb y los premios («🏆 Ganó 2 Óscar · 18 premios y 25 nominaciones»). En las series, un **mapa de calor** con la nota de IMDb de cada capítulo, temporada a temporada, con el mejor de cada una marcado. Las notas se guardan unos días para no gastar consultas.
+  - Cada título se identifica por el enlace a IMDb de la ficha. Si la ficha no lo tiene, se busca por el título original o el español, y solo se acepta si el título coincide y los años encajan (en una serie, cualquier año entre su estreno y su final). Si no hay ninguno claro, no se muestra nada.
+  - Encima del mapa de calor pone qué serie se ha usado, con sus años y un enlace a IMDb («Serie: Breaking Bad (2008–2013) · IMDb ↗»), y avisa si se encontró por el título. Lo mismo sale al pasar el ratón por Rotten Tomatoes y Metacritic.
 
 ## Copia de seguridad
 

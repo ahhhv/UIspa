@@ -58,10 +58,14 @@
   }, () => {});
 
   // OMDb
-  api.runtime.sendMessage({ action: "omdb-info", query: { ...q, seasons: info.type === "show" } }).then((r) => {
+  // a OMDb van los dos títulos: si no hay código de IMDb, busca por cualquiera
+  api.runtime.sendMessage({ action: "omdb-info", query: { ...q, title: info.title, originalTitle: info.originalTitle, seasons: info.type === "show" } }).then((r) => {
     if (!r?.configured) return;
     if (r.error) { console.warn("[UIspa] OMDb:", r.error); return; }
     if (!r.found) return;
+    // qué título ha usado OMDb, para ver de un vistazo si es el bueno
+    const which = r.title ? `${r.title}${r.years ? ` (${r.years})` : ""}` : "";
+    const src = which ? ` · según ${r.by === "title" ? "la búsqueda por título" : "IMDb"}: ${which}` : "";
     // votos de IMDb en su tarjeta
     const imdbTile = [...scores.querySelectorAll(".hcm-score")].find((x) => /imdb/i.test(x.querySelector("span")?.textContent || ""));
     const vt = votesTxt(r.imdbVotes);
@@ -69,19 +73,29 @@
     else if (!imdbTile && r.imdbRating) scores.prepend(tile(fmt(Number(r.imdbRating)), "IMDb", cls10(Number(r.imdbRating)), r.imdbVotes ? `${r.imdbVotes} votos en IMDb` : "", vt));
     if (r.rt) {
       const p = parseInt(r.rt, 10);
-      addTile(tile(r.rt, "Rotten T.", "hcm-rt " + (p >= 60 ? "hcm-good" : p >= 40 ? "hcm-mid" : "hcm-low"), "Nota de la crítica en Rotten Tomatoes", p >= 60 ? "🍅 fresca" : "podrida"));
+      addTile(tile(r.rt, "Rotten T.", "hcm-rt " + (p >= 60 ? "hcm-good" : p >= 40 ? "hcm-mid" : "hcm-low"), "Nota de la crítica en Rotten Tomatoes" + src, p >= 60 ? "🍅 fresca" : "podrida"));
     }
     if (r.mc) {
       const m = Number(r.mc);
-      addTile(tile(String(m), "Metacritic", "hcm-mc " + (m >= 61 ? "hcm-good" : m >= 40 ? "hcm-mid" : "hcm-low"), "Nota de la crítica en Metacritic (sobre 100)"));
+      addTile(tile(String(m), "Metacritic", "hcm-mc " + (m >= 61 ? "hcm-good" : m >= 40 ? "hcm-mid" : "hcm-low"), "Nota de la crítica en Metacritic (sobre 100)" + src));
     }
     const aw = awardsEs(r.awards);
     if (aw && !document.querySelector(".hcm-awards")) scores.after(el("div", "hcm-awards", "🏆 ", aw));
-    if (r.seasons?.some((s) => s.eps.some((e) => e.r))) heatmap(r.seasons);
+    if (r.seasons?.some((s) => s.eps.some((e) => e.r))) heatmap(r.seasons, r);
   }, () => {});
 
+  // «Serie: Breaking Bad (2008–2013) · IMDb ↗», y un aviso si se encontró por el título
+  function whichLine(r) {
+    if (!r?.title) return null;
+    const a = el("a", "", "IMDb ↗");
+    a.href = `https://www.imdb.com/title/${r.imdbID}/`;
+    a.target = "_blank"; a.rel = "noopener noreferrer";
+    return el("p", "hcm-hm-which", "Serie: ", el("b", "", r.title), r.years ? ` (${r.years})` : "", " · ", a,
+      r.by === "title" ? el("span", "hcm-hm-guess", " · la ficha no enlaza a IMDb y se ha buscado por el título: comprueba que es la buena") : null);
+  }
+
   // Mapa de calor: una fila por temporada, una casilla por capítulo
-  function heatmap(seasons) {
+  function heatmap(seasons, r) {
     const here = Number((document.querySelector("td.R2 h1")?.textContent.match(/Temporada\s+(\d+)/i) || [])[1]) || null;
     const color = (x) => x == null ? "hcm-hm-na" : x >= 9 ? "hcm-hm-9" : x >= 8 ? "hcm-hm-8" : x >= 7.5 ? "hcm-hm-75" : x >= 7 ? "hcm-hm-7" : x >= 6 ? "hcm-hm-6" : x >= 5 ? "hcm-hm-5" : "hcm-hm-4";
     const rows = seasons.filter((s) => s.eps.length).map((s) => {
@@ -100,6 +114,7 @@
     if (!rows.length) return;
     const sec = el("section", "hcm-section hcm-heatmap",
       el("h2", "hcm-h2", "Notas de los capítulos ", el("small", "", "IMDb · pasa el ratón por una casilla para ver el título")),
+      whichLine(r),
       el("div", "hcm-hm", rows),
       el("div", "hcm-hm-legend", "Menos ", ["4", "5", "6", "7", "75", "8", "9"].map((k) => el("i", "hcm-hm-" + k)), " Más · ★ el mejor de cada temporada"));
     const before = document.querySelector("section.hcm-elinks") || document.querySelector(".hcm-comments");

@@ -180,5 +180,10 @@ html.hcm .hcm-hm-9 { background: #1a9850; color: #fff; } html.hcm .hcm-hm-8 { ba
 html.hcm .hcm-hm-75 { background: #a6d96a; } html.hcm .hcm-hm-7 { background: #d9ef8b; }
 html.hcm .hcm-hm-6 { background: #fee08b; } html.hcm .hcm-hm-5 { background: #fdae61; }
 html.hcm .hcm-hm-4 { background: #f46d43; color: #fff; } html.hcm .hcm-hm-na { background: var(--surface-2); color: var(--muted); }
+html.hcm .hcm-hm-which { margin: -4px 0 12px; font-size: 13px; color: var(--muted); }
+html.hcm .hcm-hm-which b { color: var(--text); font-weight: 600; }
+html.hcm .hcm-hm-which a { color: var(--accent); text-decoration: none; }
+html.hcm .hcm-hm-which a:hover { text-decoration: underline; }
+html.hcm .hcm-hm-guess { color: #e0a84a; }
 html.hcm .hcm-hm-legend { display: flex; align-items: center; gap: 4px; margin-top: 10px; font-size: 12px; color: var(--muted); }
 html.hcm .hcm-hm-legend i { width: 16px; height: 12px; border-radius: 3px; display: inline-block; }

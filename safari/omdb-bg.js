@@ -40,19 +40,57 @@
   }
 
   const num = (v) => (v && v !== "N/A" ? v : null);
+  // Títulos comparables: sin acentos, signos ni artículo inicial
+  const norm = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim().replace(/^(the|a|an|el|la|los|las|un|una) /, "");
+  // «2008–2013», «2008–» o «1999» → [inicio, fin]
+  function span(y) {
+    const m = String(y || "").match(/(\d{4})(?:\D+(\d{4}))?(\D*)$/);
+    if (!m) return null;
+    const a = +m[1];
+    return [a, m[2] ? +m[2] : /[–-]\s*$/.test(y) ? new Date().getFullYear() + 1 : a];
+  }
+
+  // Sin código de IMDb: busca candidatos y se queda solo con uno cuyo título
+  // coincida y cuyos años encajen (en una serie, el año de la ficha suele ser el
+  // de la temporada, así que vale cualquiera entre el estreno y el final). Si no
+  // hay ninguno claro, mejor nada que una serie equivocada.
+  async function findId(key, q, type) {
+    const titles = [...new Set([q.originalTitle, q.title].filter(Boolean).map(String))];
+    for (const t of titles) {
+      const r = await call(key, { s: t, type });
+      const want = norm(t);
+      const ok = (r?.Search || []).filter((c) => {
+        if (norm(c.Title) !== want) return false;
+        if (!q.year) return true;
+        const sp = span(c.Year);
+        if (!sp) return false;
+        return type === "series" ? q.year >= sp[0] - 1 && q.year <= sp[1] + 1 : Math.abs(q.year - sp[0]) <= 1;
+      });
+      if (!ok.length) continue;
+      // si hay varias (remakes), la de estreno más cercano al año de la ficha
+      ok.sort((a, b) => Math.abs((span(a.Year)?.[0] || 0) - (q.year || 0)) - Math.abs((span(b.Year)?.[0] || 0) - (q.year || 0)));
+      if (!q.year && ok.length > 1) return null;   // sin año no se puede elegir entre varias
+      return ok[0].imdbID;
+    }
+    return null;
+  }
+
   async function info(q) {
     const { omdbKey } = await api.storage.local.get("omdbKey");
     const key = String(omdbKey || "").trim();
     if (!key) return { configured: false };
     const type = q.type === "show" ? "series" : "movie";
-    const id = q.imdb || `${type}:${q.title}:${q.year}`;
-    const main = await cached("t:" + id, TTL, async () => {
-      const r = await call(key, q.imdb ? { i: q.imdb } : { t: q.title, y: q.year, type });
+    const id = q.imdb || `${type}:${norm(q.originalTitle)}:${norm(q.title)}:${q.year}`;
+    const main = await cached("m:" + id, TTL, async () => {
+      const imdb = q.imdb || await findId(key, q, type);
+      const r = imdb ? await call(key, { i: imdb }) : null;
       if (!r) return { found: false };
       const rt = (r.Ratings || []).find((x) => /rotten/i.test(x.Source))?.Value || null;
       const mc = (r.Ratings || []).find((x) => /metacritic/i.test(x.Source))?.Value || null;
       return {
-        found: true, imdbID: r.imdbID, type: r.Type,
+        found: true, imdbID: r.imdbID, type: r.Type, by: q.imdb ? "imdb" : "title",
+        title: r.Title, years: num(r.Year) ? String(r.Year).replace(/[–-]\s*$/, "–") : null,
         imdbRating: num(r.imdbRating), imdbVotes: num(r.imdbVotes),
         rt, mc: mc ? mc.replace(/\/100$/, "") : num(r.Metascore),
         awards: num(r.Awards), totalSeasons: Number(r.totalSeasons) || 0
