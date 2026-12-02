@@ -367,7 +367,7 @@ api.storage.local.get(["server", "plexUrl", "plexToken", "jfUrl", "jfKey", "emby
 }
 
 // ------------------------------------------------------------ apariencia
-const LOOK_DEFAULT = { theme: "dark", layout: "grid", size: "m", titleSize: "m", infinite: true };
+const LOOK_DEFAULT = { theme: "dark", layout: "grid", size: "m", titleSize: "m", infinite: true, xmas: true, birthdays: true };
 async function loadLook() {
   const { look } = await api.storage.local.get("look");
   const l = { ...LOOK_DEFAULT, ...(look || {}) };
@@ -376,19 +376,26 @@ async function loadLook() {
   $("lookSize").value = l.size;
   $("lookTitleSize").value = l.titleSize || "m";
   $("lookInfinite").checked = !!l.infinite;
+  $("lookBirthdays").checked = l.birthdays !== false;
+  $("lookXmas").checked = l.xmas !== false;
 }
 async function saveLook() {
+  // se parte de lo guardado para no perder lo que se cambia desde el menú ◐
+  const { look: prev } = await api.storage.local.get("look");
   const look = {
+    ...LOOK_DEFAULT, ...(prev || {}),
     theme: $("lookTheme").value,
     layout: $("lookLayout").value,
     size: $("lookSize").value,
     titleSize: $("lookTitleSize").value,
-    infinite: $("lookInfinite").checked
+    infinite: $("lookInfinite").checked,
+    birthdays: $("lookBirthdays").checked,
+    xmas: $("lookXmas").checked
   };
   await api.storage.local.set({ look });
   $("lookStatus").textContent = "Guardado. Se aplica al momento en las pestañas de Hispashare abiertas.";
 }
-for (const id of ["lookTheme", "lookLayout", "lookSize", "lookTitleSize", "lookInfinite"]) $(id).addEventListener("change", saveLook);
+for (const id of ["lookTheme", "lookLayout", "lookSize", "lookTitleSize", "lookInfinite", "lookBirthdays", "lookXmas"]) $(id).addEventListener("change", saveLook);
 loadLook();
 
 

@@ -266,7 +266,9 @@
     if (!row) {
       row = h("section", "hcm-favs");
       const toolbar = $(".hcm-toolbar");
-      (toolbar || grid).before(row);
+      // por encima de los cumpleaños de famosos, si van justo antes de la barra
+      const bday = toolbar?.previousElementSibling?.classList.contains("hcm-bday") ? toolbar.previousElementSibling : null;
+      (bday || toolbar || grid).before(row);
     }
     row.hidden = !list.length;
     const keep = row.querySelector(".hcm-favs-row")?.scrollLeft || 0;
