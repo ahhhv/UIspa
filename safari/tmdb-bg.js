@@ -69,6 +69,7 @@
       data = {
         configured: true, found: true,
         backdrop: item.backdrop_path ? "https://image.tmdb.org/t/p/w1280" + item.backdrop_path : null,
+        tmdbId: item.id, kind,
         trailer: trailers[0] || null,
         trailers,
         url: `https://www.themoviedb.org/${kind}/${item.id}`,
@@ -82,6 +83,20 @@
   // Películas recomendadas por TMDB para una película (para «se parece a…» de
   // ¿Qué veo esta noche?): se cruzan después con tu biblioteca.
   const simMem = new Map();
+  // Carátula grande (para la tarjeta de compartir): en español si la hay y, en
+  // una serie, la de esa temporada
+  async function poster(q, season) {
+    const d = await info(q);
+    if (!d.found || !d.tmdbId) return { configured: d.configured !== false, url: null };
+    const { tmdbKey } = await api.storage.local.get("tmdbKey");
+    const key = String(tmdbKey || "").trim();
+    const img = (p) => (p ? "https://image.tmdb.org/t/p/w780" + p : null);
+    let url = null;
+    if (d.kind === "tv" && season) url = img((await call(key, `/tv/${d.tmdbId}/season/${season}`, { language: "es-ES" }).catch(() => null))?.poster_path);
+    if (!url) url = img((await call(key, `/${d.kind}/${d.tmdbId}`, { language: "es-ES" }).catch(() => null))?.poster_path);
+    return { configured: true, url };
+  }
+
   async function similar(q) {
     const { tmdbKey } = await api.storage.local.get("tmdbKey");
     const key = String(tmdbKey || "").trim();
@@ -121,6 +136,10 @@
     }
     if (msg?.action === "tmdb-info") {
       info(msg.query || {}).then(sendResponse, (e) => sendResponse({ configured: true, error: e.message }));
+      return true;
+    }
+    if (msg?.action === "tmdb-poster") {
+      poster(msg.query || {}, Number(msg.season) || 0).then(sendResponse, () => sendResponse({ configured: true, url: null }));
       return true;
     }
     if (msg?.action === "tmdb-test") {

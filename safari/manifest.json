@@ -66,6 +66,7 @@
         "discover.js",
         "trailer.js",
         "ratings.js",
+        "share.js",
         "plex-search.js",
         "spotlight.js"
       ],

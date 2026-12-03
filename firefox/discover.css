@@ -187,3 +187,27 @@ html.hcm .hcm-hm-which a:hover { text-decoration: underline; }
 html.hcm .hcm-hm-guess { color: #e0a84a; }
 html.hcm .hcm-hm-legend { display: flex; align-items: center; gap: 4px; margin-top: 10px; font-size: 12px; color: var(--muted); }
 html.hcm .hcm-hm-legend i { width: 16px; height: 12px; border-radius: 3px; display: inline-block; }
+
+/* «📤 Compartir» (share.js): botón junto a «Ver tráiler» y ventana con la tarjeta */
+html.hcm .hcm-share-btn { margin-left: 8px; }
+.hcm-share-modal { position: fixed; inset: 0; z-index: 2147483000; background: rgba(0, 0, 0, .72); display: grid; place-items: center; padding: 24px;
+  font: 15px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif; color: #e8eaf0; animation: hcm-share-in .15s ease; }
+@keyframes hcm-share-in { from { opacity: 0; } }
+.hcm-share-box { display: flex; gap: 28px; align-items: center; max-width: 980px; width: 100%; background: #14161c; border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 18px; padding: 24px; box-shadow: 0 30px 80px rgba(0, 0, 0, .55); }
+.hcm-share-pic { flex: none; width: min(420px, 48vw); aspect-ratio: 1080 / 1350; border-radius: 12px; overflow: hidden; background: #0b0c10; display: grid; place-items: center; }
+.hcm-share-pic img { width: 100%; height: 100%; display: block; }
+.hcm-share-wait { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .15); border-top-color: #f5c518; animation: hcm-share-spin .8s linear infinite; }
+@keyframes hcm-share-spin { to { transform: rotate(360deg); } }
+.hcm-share-side { flex: 1; min-width: 0; }
+.hcm-share-side h3 { margin: 0 0 8px; font-size: 22px; color: #fff; }
+.hcm-share-status { margin: 0 0 18px; color: #b9bdc9; }
+.hcm-share-status.ok { color: #6fcf8f; font-weight: 600; }
+.hcm-share-status.err { color: #f07b6b; }
+.hcm-share-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.hcm-share-act { padding: 9px 16px; border-radius: 10px; border: 1px solid #f5c518; background: #f5c518; color: #1a1400; font: 600 14px "Segoe UI", system-ui, sans-serif;
+  cursor: pointer; text-decoration: none; }
+.hcm-share-act:hover { filter: brightness(1.08); }
+.hcm-share-ghost { background: transparent; color: #e8eaf0; border-color: rgba(255, 255, 255, .22); }
+.hcm-share-help { margin: 16px 0 0; font-size: 13px; color: #8d92a0; }
+@media (max-width: 760px) { .hcm-share-box { flex-direction: column; } .hcm-share-pic { width: min(320px, 80vw); } }
