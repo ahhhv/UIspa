@@ -78,7 +78,7 @@
   // Se guardan en la extensión y una copia en localStorage para aplicarlos
   // antes de pintar (theme-early.js).
   const ext = typeof browser !== "undefined" ? browser : (typeof chrome !== "undefined" ? chrome : null);
-  const LOOK_DEFAULT = { theme: "dark", layout: "grid", size: "m", titleSize: "m", infinite: true, xmas: true, birthdays: true };
+  const LOOK_DEFAULT = { theme: "dark", layout: "grid", size: "m", titleSize: "m", infinite: true, xmas: true };
   let look = { ...LOOK_DEFAULT };
   try { look = { ...look, ...JSON.parse(localStorage.getItem("uispa-look") || "{}") }; } catch (_) {}
   const lightQuery = window.matchMedia ? matchMedia("(prefers-color-scheme: light)") : null;
@@ -91,9 +91,8 @@
     html.dataset.hcmLayout = look.layout || "grid";
     html.dataset.hcmSize = look.size || "m";
     html.dataset.hcmTitleSize = look.titleSize || "m";
-    // motivo navideño (solo si la web lo tiene puesto) y cumpleaños: se ocultan por CSS
+    // motivo navideño (solo si la web lo tiene puesto): se oculta por CSS
     html.dataset.hcmXmas = look.xmas === false ? "off" : "on";
-    html.dataset.hcmBday = look.birthdays === false ? "off" : "on";
     try { localStorage.setItem("uispa-look", JSON.stringify(look)); } catch (_) {}
     lookListeners.forEach((fn) => fn(look, prev));
   }
@@ -230,38 +229,6 @@
     return box;
   }
 
-  // ------------------------------------------------------------ cumpleaños
-  // «Hoy, 2 de diciembre, es el cumpleaños de:» de la columna derecha de la
-  // portada, como una fila más encima del listado (en Inmersivo, tras Novedades)
-  let bdaySec = null;
-  function birthdaysRow() {
-    const head = $$(".SEPC small").find((x) => /cumplea[ñn]os de/i.test(txt(x)));
-    const box = head?.closest(".CONTENT");
-    if (!box) return null;
-    const people = $$(".SEPC", box).map((sep) => {
-      const img = $("img", sep);
-      const a = $("a[href*='actor=']", sep);
-      if (!img || !a) return null;
-      const name = img.alt || txt($$("a", sep).pop());
-      const info = txt($("small", sep));
-      return { name, info, img: img.src, href: new URL(a.getAttribute("href"), location.href).href };
-    }).filter(Boolean);
-    if (!people.length) return null;
-    const row = stripRow("🎂 Cumplen años hoy");
-    row.count.textContent = (txt(head).match(/^Hoy,\s*([^,]+)/i) || [])[1] || "";
-    row.sec.classList.add("hcm-bday");
-    people.forEach((p) => {
-      // «1968 (58 años)» → «58 años · 1968»; «1902 - 1958 (56 años)» → «1902–1958»
-      const m = p.info.match(/^(\d{4})(?:\s*-\s*(\d{4}))?\s*(?:\((\d+)\s*años\))?/);
-      const info = !m ? p.info : m[2] ? `${m[1]}–${m[2]}` : m[3] ? `${m[3]} años · ${m[1]}` : m[1];
-      row.strip.append(h("a", { class: "hcm-bday-card", href: p.href, title: `${p.name} · ${p.info}\nVer sus películas y series` },
-        h("span", { class: "hcm-bday-photo" }, h("img", { src: p.img, alt: p.name, loading: "lazy" })),
-        h("b", {}, p.name), h("small", {}, info)));
-    });
-    row.sec.__arrows = row.arrows;
-    return row.sec;
-  }
-
   // Icono ◐ dibujado (el carácter no existe en todas las fuentes)
   function halfCircle() {
     const NS = "http://www.w3.org/2000/svg";
@@ -281,7 +248,6 @@
     const opt = (key, value, label) => h("button", { type: "button", class: "hcm-seg-btn", "data-key": key, "data-value": value,
       onclick: (e) => { e.stopPropagation(); saveLook({ [key]: value }); } }, label);
     const scroll = h("input", { type: "checkbox", onchange: (e) => saveLook({ infinite: e.target.checked }) });
-    const bday = h("input", { type: "checkbox", onchange: (e) => saveLook({ birthdays: e.target.checked }) });
     const xmas = h("input", { type: "checkbox", onchange: (e) => saveLook({ xmas: e.target.checked }) });
     const menu = h("div", { class: "hcm-dd-menu hcm-look" },
       h("div", { class: "hcm-look-label" }, "Tema"),
@@ -293,7 +259,6 @@
       h("div", { class: "hcm-look-label" }, "Título y datos"),
       h("div", { class: "hcm-seg" }, opt("titleSize", "s", "Pequeño"), opt("titleSize", "m", "Mediano"), opt("titleSize", "l", "Grande")),
       h("label", { class: "hcm-look-check", onclick: (e) => e.stopPropagation() }, scroll, " Cargar más títulos al bajar"),
-      h("label", { class: "hcm-look-check", onclick: (e) => e.stopPropagation() }, bday, " Cumpleaños de famosos en la portada"),
       xmasSite ? h("label", { class: "hcm-look-check", onclick: (e) => e.stopPropagation() }, xmas, " Motivo navideño (nieve y logo)") : null,
       h("a", { href: "#", class: "hcm-look-classic", onclick: (e) => {
         e.preventDefault();
@@ -303,7 +268,6 @@
     const sync = () => {
       $$(".hcm-seg-btn", menu).forEach((b) => b.classList.toggle("hcm-on", look[b.dataset.key] === b.dataset.value));
       scroll.checked = !!look.infinite;
-      bday.checked = look.birthdays !== false;
       xmas.checked = look.xmas !== false;
     };
     lookListeners.push(sync);
@@ -343,7 +307,6 @@
       sortForm);
 
     const grid = h("div", { class: "hcm-grid" });
-    bdaySec = birthdaysRow();
     const view = makeView(grid, toolbar);
     rows.forEach((tr) => view.add(rowData(tr)));
     // filtro rápido entre el título y la ordenación
@@ -351,10 +314,7 @@
 
     // Paginación
     const pag = $(".PAGINATION", table);
-    // los cumpleaños, encima del listado (en Inmersivo ya van dentro, tras Novedades)
-    if (bdaySec && !bdaySec.isConnected) main.append(bdaySec);
     main.append(toolbar, grid, view.empty);
-    if (bdaySec) requestAnimationFrame(bdaySec.__arrows);
     const pager = pag ? compactPagination(pag) : null;
     if (pager) main.append(pager);
     if (pag) infiniteScroll(view, pag, pager);
@@ -579,7 +539,6 @@
       list.slice(0, 20).forEach((d) => nRow.strip.append(buildCard(d)));
       nRow.count.textContent = "lo último publicado";
       parts.push(nRow.sec);
-      if (bdaySec) { parts.push(bdaySec); requestAnimationFrame(bdaySec.__arrows); }
       qRow = stripRow("★ En tu calidad");
       qRow.count.textContent = "las que encajan con tu calidad preferida";
       const row = qRow;
@@ -691,8 +650,6 @@
       grid.className = "hcm-grid hcm-layout-" + mode;
       // en Inmersivo la barra va dentro de «Todo»; en los demás, encima del listado
       if (toolbar && mode !== "immersive" && toolbar.nextElementSibling !== grid) grid.before(toolbar);
-      // cumpleaños: encima de la barra (en Inmersivo los coloca buildImmersive)
-      if (bdaySec && mode !== "immersive" && grid.parentNode) { (toolbar?.parentNode ? toolbar : grid).before(bdaySec); requestAnimationFrame(bdaySec.__arrows); }
       grid.textContent = "";
       rowsByType = {};
       imm = null;

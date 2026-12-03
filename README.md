@@ -16,7 +16,7 @@ Extensión para **Chrome**, **Firefox** y **Safari** (experimental) que da a [Hi
 - Descargas ordenadas: cada versión aparece con un resumen (archivos, tamaño total, calidad, ripeador y fecha) y se puede plegar o desplegar con un clic; al entrar salen desplegadas. En series con varias temporadas, pestañas para ver solo una.
 - Los botones de cada versión van en filas: los de la web, 📋 Copiar, ▶ eMule y 📥 NAS. Si la versión tiene muchos capítulos, salen también encima de la lista.
 - Diseño adaptable a pantallas pequeñas y texto ampliado.
-- Botón ◐ de la barra: tema, diseño, tamaño de carátulas, scroll infinito, cumpleaños, motivo navideño y volver al diseño original.
+- Botón ◐ de la barra: tema, diseño, tamaño de carátulas, scroll infinito, motivo navideño y volver al diseño original.
 
 **Copiar enlaces**
 - Para copiar un solo capítulo: márcalo y pulsa «Seleccionados», o haz Alt+clic en su nombre.
@@ -117,9 +117,8 @@ Pulsa el botón ◐ de la barra superior de Hispashare (o ve a la pestaña **Apa
 - **Carátulas:** pequeñas, medianas o grandes.
 - **Título y datos:** tamaño del texto de las tarjetas (pequeño, mediano o grande).
 - **Cargar más títulos al bajar:** scroll infinito en la portada y las búsquedas; si lo desactivas, vuelve la paginación.
-- **Cumpleaños de famosos:** en la portada, una fila «🎂 Cumplen años hoy» con los actores y actrices que cumplen años (los mismos que la web muestra en la columna derecha). Cada uno lleva a sus películas y series. En Inmersivo va tras «Novedades».
 - **Motivo navideño:** cuando Hispashare pone su decoración de Navidad, UIspa también: la misma nieve de la web y su logo con la mula y el gorro. Cuando la web lo quita, desaparece solo. No sale si tienes activada en el sistema la opción de reducir animaciones.
-- Las dos cosas se pueden quitar en Ajustes → Apariencia o en el menú ◐ (el interruptor de la Navidad solo aparece mientras la web la tiene puesta).
+  Se puede quitar en Ajustes → Apariencia o en el menú ◐ (ahí el interruptor solo aparece mientras la web tiene puesta la Navidad).
 Encima del listado tienes el **filtro rápido** para ver solo películas, series, documentales o música. Se mantiene mientras navegas por la web y, si con el filtro quedan pocos títulos, carga más páginas solo.
 
 - **Volver al diseño original:** quita el rediseño; para recuperarlo, pulsa «✨ Vista moderna» abajo a la derecha.
