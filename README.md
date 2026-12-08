@@ -269,6 +269,9 @@ Las tres versiones comparten el mismo código; solo cambian el manifiesto y el s
 
 ## Novedades
 
+**4.8.1**
+- **Envíos al NAS más fiables:** Download Station a veces deja alguna descarga eD2k en «Error» nada más crearla, al azar. Ahora UIspa comprueba durante el minuto siguiente cómo han quedado las que has enviado y reintenta solo las que fallan (hasta 3 veces). Abajo a la derecha ves cómo va y, si alguna sigue fallando, cuál es y un botón **↻ Reintentar**; si has cerrado la pestaña, el icono de UIspa lo marca en rojo.
+
 **4.8.0**
 - **Diseño Inmersivo** (Ajustes → Apariencia, solo en ordenador): portada con los destacados en un carrusel 3D que tiñe la cabecera con los colores de cada carátula, filas de «Novedades», «★ En tu calidad» y «Se parece a lo que ves», y ficha con la cabecera a todo lo ancho. Incluye un **buscador tipo Spotlight**: pulsa **/** en cualquier página y salen resultados mientras escribes.
 - **¿Lo tengo ya?** en las búsquedas: cada resultado dice si está en tu Plex, Jellyfin, Emby o Kodi y en qué calidad («● En tu Plex · 1080p x265»), y avisa si en Hispashare hay una versión mejor que la tuya («● En tu Plex en 720p · hay 1080p»).
