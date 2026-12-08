@@ -595,6 +595,7 @@
       const r = await api.runtime.sendMessage({ action: "ds-add", links, dest });
       if (r?.ok) {
         toast(`📥 ${r.count === 1 ? "Enviado 1 enlace" : `Enviados ${r.count} enlaces`} a Download Station${r.destination ? " · " + r.destination : ""}`);
+        startWatch(r.watch);
         if (btn.classList.contains("hc-copy-btn")) { btn.textContent = "✔"; setTimeout(() => (btn.textContent = "📥"), 1500); }
       } else {
         toast("Download Station: " + (r?.error || "no se pudo enviar"), true);
@@ -957,6 +958,80 @@
 
   window.__hcDebug = { findGroups, fetchLinks, copyAllPage, copySelectedPage, cache };
 
+  // ---------------------------------------------- comprobación en el NAS
+  // Tras enviar a Download Station, el segundo plano mira cómo han quedado las
+  // descargas y reintenta las que se queden en «Error» (synology-bg.js). Aquí
+  // se enseña cómo va, abajo a la derecha, y se ofrece reintentar las que fallen.
+  const watches = new Map();
+  function startWatch(id) {
+    if (!id) return;
+    let port = null;
+    try { port = api.runtime.connect({ name: "uispa-ds-watch" }); } catch (_) {}
+    watches.set(id, { port, timer: setTimeout(() => endWatch(id), 120000) });
+  }
+  function endWatch(id) {
+    const w = watches.get(id);
+    if (!w) return;
+    clearTimeout(w.timer);
+    try { w.port?.disconnect(); } catch (_) {}
+    watches.delete(id);
+  }
+  function watchBox(id) {
+    let stack = document.getElementById("hc-nas-watch");
+    if (!stack) {
+      stack = document.createElement("div");
+      stack.id = "hc-nas-watch";
+      document.documentElement.append(stack);
+    }
+    let box = stack.querySelector(`[data-watch="${id}"]`);
+    if (!box) {
+      box = document.createElement("div");
+      box.className = "hc-nw";
+      box.dataset.watch = id;
+      stack.append(box);
+    }
+    return box;
+  }
+  function showWatch(m) {
+    const box = watchBox(m.id);
+    const close = () => { box.remove(); };
+    const x = document.createElement("button");
+    x.type = "button"; x.className = "hc-nw-x"; x.textContent = "✕"; x.title = "Cerrar";
+    x.addEventListener("click", close);
+    const extra = m.retried ? ` · ${m.retried === 1 ? "1 reintentada" : `${m.retried} reintentadas`}` : "";
+    if (!m.done) {
+      box.className = "hc-nw";
+      box.replaceChildren(x, Object.assign(document.createElement("span"), { textContent: `🔎 Comprobando en el NAS… ${m.ok} de ${m.total} en marcha${extra}` }));
+      return;
+    }
+    endWatch(m.id);
+    if (!m.failed.length) {
+      box.className = "hc-nw ok";
+      box.replaceChildren(x, Object.assign(document.createElement("span"), { textContent: `✓ ${m.ok} de ${m.total} en marcha en el NAS${extra}` }));
+      setTimeout(close, 6000);
+      return;
+    }
+    box.className = "hc-nw err";
+    const head = Object.assign(document.createElement("div"), { textContent: `⚠ ${m.ok} de ${m.total} en el NAS. ${m.failed.length === 1 ? "Ha fallado" : `Han fallado ${m.failed.length}`} tras 3 reintentos:` });
+    const list = document.createElement("ul");
+    m.failed.slice(0, 4).forEach((f) => { const li = document.createElement("li"); li.textContent = f.name; li.title = f.name + (f.why ? `\n${f.why}` : ""); list.append(li); });
+    if (m.failed.length > 4) list.append(Object.assign(document.createElement("li"), { textContent: `y ${m.failed.length - 4} más` }));
+    const retry = document.createElement("button");
+    retry.type = "button"; retry.className = "hc-nw-retry"; retry.textContent = "↻ Reintentar";
+    retry.addEventListener("click", async () => {
+      retry.disabled = true;
+      let r;
+      try { r = await api.runtime.sendMessage({ action: "ds-add", links: m.failed.map((f) => f.link), dest: m.dest }); }
+      catch (e) { r = { ok: false, error: e.message }; }
+      if (!r?.ok) { retry.disabled = false; toast("Download Station: " + (r?.error || "no se pudo enviar"), true); return; }
+      close();
+      toast(`📥 ${r.count === 1 ? "Reenviado 1 enlace" : `Reenviados ${r.count} enlaces`} a Download Station`);
+      startWatch(r.watch);
+    });
+    box.replaceChildren(x, head, list, retry);
+  }
+  api.runtime.onMessage.addListener((msg) => { if (msg?.action === "ds-watch") showWatch(msg); });
+
   // Para Descubrir (discover.js): mandar enlaces sueltos con los mismos avisos
   // y el mismo recuadro de carpetas del NAS que los botones de las fichas.
   globalThis.__uispaSend = {
@@ -968,7 +1043,7 @@
       if (dest === null) return false;
       try {
         const r = await api.runtime.sendMessage({ action: "ds-add", links, dest });
-        if (r?.ok) { toast(`📥 ${r.count === 1 ? "Enviado 1 enlace" : `Enviados ${r.count} enlaces`} a Download Station${r.destination ? " · " + r.destination : ""}`); return true; }
+        if (r?.ok) { toast(`📥 ${r.count === 1 ? "Enviado 1 enlace" : `Enviados ${r.count} enlaces`} a Download Station${r.destination ? " · " + r.destination : ""}`); startWatch(r.watch); return true; }
         toast("Download Station: " + (r?.error || "no se pudo enviar"), true);
       } catch (e) { toast("Error al enviar a Download Station: " + e.message, true); }
       return false;
