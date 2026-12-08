@@ -78,7 +78,7 @@
   // Se guardan en la extensión y una copia en localStorage para aplicarlos
   // antes de pintar (theme-early.js).
   const ext = typeof browser !== "undefined" ? browser : (typeof chrome !== "undefined" ? chrome : null);
-  const LOOK_DEFAULT = { theme: "dark", layout: "grid", size: "m", titleSize: "m", infinite: true, xmas: true };
+  const LOOK_DEFAULT = { theme: "dark", layout: "grid", size: "m", titleSize: "m", infinite: true };
   let look = { ...LOOK_DEFAULT };
   try { look = { ...look, ...JSON.parse(localStorage.getItem("uispa-look") || "{}") }; } catch (_) {}
   const lightQuery = window.matchMedia ? matchMedia("(prefers-color-scheme: light)") : null;
@@ -91,8 +91,6 @@
     html.dataset.hcmLayout = look.layout || "grid";
     html.dataset.hcmSize = look.size || "m";
     html.dataset.hcmTitleSize = look.titleSize || "m";
-    // motivo navideño (solo si la web lo tiene puesto): se oculta por CSS
-    html.dataset.hcmXmas = look.xmas === false ? "off" : "on";
     try { localStorage.setItem("uispa-look", JSON.stringify(look)); } catch (_) {}
     lookListeners.forEach((fn) => fn(look, prev));
   }
@@ -190,7 +188,7 @@
 
     const bar = h("header", { class: "hcm-top" },
       h("div", { class: "hcm-top-inner" },
-        h("a", { class: "hcm-logo", href: "/" }, h("b", { class: "hcm-logo-txt" }, h("span", {}, "Hispa"), "Share"), xmasLogo()),
+        h("a", { class: "hcm-logo", href: "/" }, h("span", {}, "Hispa"), "Share"),
         h("nav", { class: "hcm-nav" }, genreMenus, popular,
           h("a", { class: "hcm-dd-btn hcm-discover-btn", href: "#que-veo", title: "Películas que te pueden gustar, según tu Plex, Jellyfin, Emby o Kodi" }, "🎲 ¿Qué veo esta noche?"),
           h("div", { class: "hcm-dd" },
@@ -198,35 +196,6 @@
           h("div", { class: "hcm-dd-menu" }, menuLinks, openSettings()))),
         h("div", { class: "hcm-top-right" }, search, advBtn, account, classic)));
     return { bar, advPanel };
-  }
-
-  // ------------------------------------------------------------ Navidad
-  // Cuando Hispashare pone su motivo navideño (la nieve de inc/snow.js), UIspa
-  // también: su mismo canvas de nieve encima de todo y su logo (la mula con
-  // gorro). Cuando lo quitan, desaparece solo. Se puede apagar en Apariencia.
-  const fxCanvas = document.getElementById("fxCanvas");
-  const xmasSite = !!fxCanvas || !!document.querySelector("script[src*='snow.js']");
-  if (xmasSite) html.classList.add("hcm-xmas-site");
-  // el canvas está dentro del contenido original, que el rediseño oculta: se saca
-  // fuera (el script de la web lo sigue animando igual)
-  if (fxCanvas) html.append(fxCanvas);
-
-  // Logo de la web tal cual: es un trozo de su imagen de sprites (272×157)
-  function xmasLogo() {
-    if (!xmasSite) return null;
-    const img = document.querySelector("img[alt='logo']");
-    if (!img) return null;
-    const cs = getComputedStyle(img);
-    if (!cs.backgroundImage || cs.backgroundImage === "none") return null;
-    const st = img.getAttribute("style") || "";
-    const w = Number((st.match(/width:\s*(\d+)px/) || [])[1]) || 272;
-    const hgt = Number((st.match(/height:\s*(\d+)px/) || [])[1]) || 157;
-    const inner = h("i", { class: "hcm-logo-xmas-img" });
-    inner.style.cssText = `width:${w}px;height:${hgt}px;background-image:${cs.backgroundImage};background-position:${cs.backgroundPosition};background-repeat:no-repeat`;
-    const box = h("i", { class: "hcm-logo-xmas", title: "HispaShare", "aria-label": "HispaShare" }, inner);
-    box.style.setProperty("--lw", w + "px");
-    box.style.setProperty("--lh", hgt + "px");
-    return box;
   }
 
   // Icono ◐ dibujado (el carácter no existe en todas las fuentes)
@@ -248,7 +217,6 @@
     const opt = (key, value, label) => h("button", { type: "button", class: "hcm-seg-btn", "data-key": key, "data-value": value,
       onclick: (e) => { e.stopPropagation(); saveLook({ [key]: value }); } }, label);
     const scroll = h("input", { type: "checkbox", onchange: (e) => saveLook({ infinite: e.target.checked }) });
-    const xmas = h("input", { type: "checkbox", onchange: (e) => saveLook({ xmas: e.target.checked }) });
     const menu = h("div", { class: "hcm-dd-menu hcm-look" },
       h("div", { class: "hcm-look-label" }, "Tema"),
       h("div", { class: "hcm-seg" }, opt("theme", "dark", "Oscuro"), opt("theme", "light", "Claro"), opt("theme", "auto", "Automático")),
@@ -259,7 +227,6 @@
       h("div", { class: "hcm-look-label" }, "Título y datos"),
       h("div", { class: "hcm-seg" }, opt("titleSize", "s", "Pequeño"), opt("titleSize", "m", "Mediano"), opt("titleSize", "l", "Grande")),
       h("label", { class: "hcm-look-check", onclick: (e) => e.stopPropagation() }, scroll, " Cargar más títulos al bajar"),
-      xmasSite ? h("label", { class: "hcm-look-check", onclick: (e) => e.stopPropagation() }, xmas, " Motivo navideño (nieve y logo)") : null,
       h("a", { href: "#", class: "hcm-look-classic", onclick: (e) => {
         e.preventDefault();
         try { localStorage.setItem("hcm-off", "1"); } catch (_) {}
@@ -268,7 +235,6 @@
     const sync = () => {
       $$(".hcm-seg-btn", menu).forEach((b) => b.classList.toggle("hcm-on", look[b.dataset.key] === b.dataset.value));
       scroll.checked = !!look.infinite;
-      xmas.checked = look.xmas !== false;
     };
     lookListeners.push(sync);
     sync();

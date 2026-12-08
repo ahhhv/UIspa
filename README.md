@@ -16,7 +16,7 @@ Extensión para **Chrome**, **Firefox** y **Safari** (experimental) que da a [Hi
 - Descargas ordenadas: cada versión aparece con un resumen (archivos, tamaño total, calidad, ripeador y fecha) y se puede plegar o desplegar con un clic; al entrar salen desplegadas. En series con varias temporadas, pestañas para ver solo una.
 - Los botones de cada versión van en filas: los de la web, 📋 Copiar, ▶ eMule y 📥 NAS. Si la versión tiene muchos capítulos, salen también encima de la lista.
 - Diseño adaptable a pantallas pequeñas y texto ampliado.
-- Botón ◐ de la barra: tema, diseño, tamaño de carátulas, scroll infinito, motivo navideño y volver al diseño original.
+- Botón ◐ de la barra: tema, diseño, tamaño de carátulas, scroll infinito y volver al diseño original.
 
 **Copiar enlaces**
 - Para copiar un solo capítulo: márcalo y pulsa «Seleccionados», o haz Alt+clic en su nombre.
@@ -117,8 +117,6 @@ Pulsa el botón ◐ de la barra superior de Hispashare (o ve a la pestaña **Apa
 - **Carátulas:** pequeñas, medianas o grandes.
 - **Título y datos:** tamaño del texto de las tarjetas (pequeño, mediano o grande).
 - **Cargar más títulos al bajar:** scroll infinito en la portada y las búsquedas; si lo desactivas, vuelve la paginación.
-- **Motivo navideño:** cuando Hispashare pone su decoración de Navidad, UIspa también: la misma nieve de la web y su logo con la mula y el gorro. Cuando la web lo quita, desaparece solo. No sale si tienes activada en el sistema la opción de reducir animaciones.
-  Se puede quitar en Ajustes → Apariencia o en el menú ◐ (ahí el interruptor solo aparece mientras la web tiene puesta la Navidad).
 Encima del listado tienes el **filtro rápido** para ver solo películas, series, documentales o música. Se mantiene mientras navegas por la web y, si con el filtro quedan pocos títulos, carga más páginas solo.
 
 - **Volver al diseño original:** quita el rediseño; para recuperarlo, pulsa «✨ Vista moderna» abajo a la derecha.
@@ -207,13 +205,6 @@ Cada ficha tiene un botón **▶ Ver tráiler**. Sin configurar nada, busca el t
   - Cada título se identifica por el enlace a IMDb de la ficha. Si la ficha no lo tiene, se busca por el título original o el español, y solo se acepta si el título coincide y los años encajan (en una serie, cualquier año entre su estreno y su final). Si no hay ninguno claro, no se muestra nada.
   - Encima del mapa de calor pone qué serie se ha usado, con sus años y un enlace a IMDb («Serie: Breaking Bad (2008–2013) · IMDb ↗»), y avisa si se encontró por el título. Lo mismo sale al pasar el ratón por Rotten Tomatoes y Metacritic.
 
-## Compartir una ficha
-
-En cada ficha, el botón **📤 Compartir** (junto a «Ver tráiler») crea una imagen vertical (1080×1350) con la carátula, el tipo, la temporada y el año, el título, el título original, los géneros, la duración, las notas que haya, la sinopsis y los premios. Se copia sola: abre el chat de Telegram y pégala con Ctrl+V (⌘+V en Mac). También se puede descargar.
-
-- Con clave de TMDB usa su carátula, más grande y, en las series, la de esa temporada. Sin ella, la de Hispashare, que se ve algo más borrosa.
-- No lleva enlaces de descarga: solo la ficha y «hispashare.org».
-
 ## Copia de seguridad
 
 En los ajustes, pestaña **💾 Copia de seguridad**, puedes **exportar** toda la configuración de UIspa a un archivo e **importarla** en otro navegador u ordenador (de Chrome a Firefox, por ejemplo). Va todo: apariencia, calidad preferida, servidores, NAS (con la carpeta de cada serie y las recientes), descarga remota, favoritos y las listas de «¿Qué veo esta noche?».
@@ -266,7 +257,6 @@ Las tres versiones comparten el mismo código; solo cambian el manifiesto y el s
 | `discover.js`, `discover.css` | ¿Qué veo esta noche? (cartas tipo Tinder) y estilos del tráiler |
 | `trailer.js`, `tmdb-bg.js` | Botón del tráiler en la ficha y conexión opcional con TMDB |
 | `ratings.js`, `omdb-bg.js` | Más valoraciones en la ficha (TMDB, Rotten Tomatoes, Metacritic, premios) y mapa de calor de capítulos (OMDb) |
-| `share.js` | «📤 Compartir»: imagen de la ficha para pegar en Telegram |
 | `plex-search.js` | En las búsquedas, si ya lo tienes en tu servidor y en qué calidad |
 | `immersive.css`, `spotlight.js` | Diseño Inmersivo y su buscador tipo Spotlight |
 | `setup-bg.js` | Abre el asistente de configuración al instalar |

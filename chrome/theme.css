@@ -63,17 +63,6 @@ html.hcm .hcm-top-inner {
 }
 html.hcm .hcm-logo { font-weight: 800; font-size: 20px; letter-spacing: -.02em; white-space: nowrap; }
 html.hcm .hcm-logo span { color: var(--accent); }
-html.hcm .hcm-logo-txt { font-weight: inherit; }
-/* Navidad: el logo de la web (la mula con gorro) en lugar del texto, y su nieve */
-html.hcm .hcm-logo-xmas { display: none; --ls: .42; width: calc(var(--lw) * var(--ls)); height: calc(var(--lh) * var(--ls)); margin: -11px 0 -13px; }
-html.hcm .hcm-logo-xmas-img { display: block; transform: scale(var(--ls)); transform-origin: 0 0; }
-html.hcm.hcm-xmas-site[data-hcm-xmas="on"] .hcm-logo-xmas { display: block; }
-html.hcm.hcm-xmas-site[data-hcm-xmas="on"] .hcm-logo:has(.hcm-logo-xmas) .hcm-logo-txt { display: none; }
-html.hcm[data-hcm-xmas="off"] > #fxCanvas { display: none !important; }
-html.hcm > #fxCanvas { position: fixed; inset: 0; z-index: 9999; pointer-events: none; }
-/* en el tema claro los copos blancos no se verían: se les da un contorno suave */
-html.hcm.hcm-light > #fxCanvas { filter: drop-shadow(0 0 1px rgba(40, 60, 90, .55)); }
-@media (prefers-reduced-motion: reduce) { html.hcm > #fxCanvas { display: none !important; } }
 html.hcm .hcm-nav { display: flex; flex-wrap: wrap; gap: 2px; flex: 0 1 auto; min-width: 0; }
 html.hcm .hcm-top-right { display: flex; align-items: center; gap: 4px 8px; margin-left: auto; flex: 1 1 auto; justify-content: flex-end; min-width: 0; }
 html.hcm .hcm-search { flex: 0 1 300px; min-width: 120px; }
