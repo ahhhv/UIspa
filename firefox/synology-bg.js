@@ -161,8 +161,9 @@
   // Las comas separan enlaces en la API: se codifican las que haya dentro de un nombre
   const encodeLink = (l) => l.replace(/,/g, "%2C");
 
-  // dest: carpeta elegida al enviar; si viene vacía, la carpeta por defecto de los ajustes
-  async function add(links, chosen) {
+  // dest: carpeta elegida al enviar; si viene vacía, la carpeta por defecto de los ajustes.
+  // tabId: pestaña que lo envía, para contarle luego cómo han quedado (watch)
+  async function add(links, chosen, tabId) {
     const cfg = await config();
     if (!cfg) return { ok: false, error: "Download Station no está configurado" };
     const params = { method: "create", uri: links.map(encodeLink).join(",") };
@@ -174,7 +175,96 @@
       const recent = [dest, ...cfg.recent.filter((d) => d !== dest)].slice(0, 20);
       await api.storage.local.set({ dsRecent: recent });
     }
-    return { ok: true, count: links.length, destination: dest || "" };
+    const id = `w${Date.now()}${Math.random().toString(36).slice(2, 6)}`;
+    const watching = links.some((l) => ed2kOf(l));
+    if (watching) watch(cfg, id, links, dest, tabId).catch((e) => console.warn("[UIspa] comprobación del NAS:", e));
+    return { ok: true, count: links.length, destination: dest || "", watch: watching ? id : null };
+  }
+
+  // ------------------------------------------------ comprobar y reintentar
+  // Download Station a veces deja alguna descarga eD2k en «Error» nada más
+  // crearla, al azar: reenviando la misma, entra bien. Así que, tras enviar,
+  // UIspa mira cómo han quedado las suyas (las busca por el hash del enlace) y
+  // las que estén en error, o no aparezcan, las borra y las vuelve a mandar,
+  // hasta 3 veces. Va contando el resultado a la pestaña que las envió.
+  const CHECKS = [6, 12, 20, 30, 45, 60, 75];   // segundos desde el envío
+  const MAX_TRIES = 3;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  function ed2kOf(link) {
+    const m = /^ed2k:\/\/\|file\|([^|]+)\|(\d+)\|([0-9a-f]{32})\|/i.exec(String(link || "").trim());
+    if (!m) return null;
+    let name = m[1];
+    try { name = decodeURIComponent(name); } catch (_) {}
+    return { link, name, size: Number(m[2]), hash: m[3].toUpperCase() };
+  }
+  const same = (a, b) => String(a || "").normalize("NFC").toLowerCase() === String(b || "").normalize("NFC").toLowerCase();
+  function findTask(tasks, it) {
+    return tasks.find((t) => String(t.additional?.detail?.uri || "").toUpperCase().includes(`|${it.hash}|`))
+      || tasks.find((t) => same(t.title, it.name) && (!Number(t.size) || Number(t.size) === it.size));
+  }
+
+  async function watch(cfg, id, links, dest, tabId) {
+    const items = links.map(ed2kOf).filter(Boolean).map((it) => ({ ...it, tries: 0, state: "pending", since: 0 }));
+    const others = links.length - items.length;   // otros tipos de enlace: no se comprueban
+    clearBadge();
+    const start = Date.now();
+    const tell = (done) => {
+      const msg = {
+        action: "ds-watch", id, done, dest: dest || "", total: links.length,
+        ok: items.filter((i) => i.state === "ok").length + others,
+        retried: items.filter((i) => i.tries > 0 && i.state === "ok").length,
+        failed: items.filter((i) => i.state === "failed").map((i) => ({ name: i.name, link: i.link, why: i.why || "" }))
+      };
+      const sent = tabId != null ? api.tabs.sendMessage(tabId, msg).then(() => true, () => false) : Promise.resolve(false);
+      // si ya no está la pestaña, que al menos se vea en el icono
+      if (done && msg.failed.length) sent.then((ok) => { if (!ok) badge(msg.failed.length); });
+    };
+    for (let round = 0; round < CHECKS.length; round++) {
+      await sleep(Math.max(0, start + CHECKS[round] * 1000 - Date.now()));
+      await api.storage.local.get("dsUrl");   // mantiene vivo el segundo plano mientras dura
+      let tasks;
+      try { tasks = (await ds(cfg, "SYNO.DownloadStation.Task", { method: "list", additional: "detail", offset: 0, limit: -1 })).tasks || []; }
+      catch (_) { continue; }
+      const last = round === CHECKS.length - 1;
+      const redo = [];
+      for (const it of items) {
+        if (it.state === "ok" || it.state === "failed") continue;
+        const t = findTask(tasks, it);
+        if (t && t.status !== "error") { it.state = "ok"; continue; }
+        // aún no aparece: se le da un rato antes de darla por perdida
+        if (!t && Date.now() - (it.since || start) < 11000) continue;
+        if (it.tries >= MAX_TRIES || last) {
+          it.state = "failed";
+          it.why = t ? (t.status_extra?.error_detail || "error") : "no aparece en Download Station";
+          continue;
+        }
+        it.tries++;
+        it.since = Date.now();
+        if (t) await ds(cfg, "SYNO.DownloadStation.Task", { method: "delete", id: t.id, force_complete: "false" }).catch(() => {});
+        redo.push(it);
+      }
+      if (redo.length) {
+        const params = { method: "create", uri: redo.map((i) => encodeLink(i.link)).join(",") };
+        if (dest) params.destination = dest;
+        await ds(cfg, "SYNO.DownloadStation.Task", params, TASK_ERRORS).catch(() => {});
+      }
+      const done = items.every((i) => i.state === "ok" || i.state === "failed");
+      tell(done);
+      if (done) return;
+    }
+  }
+
+  // Número rojo en el icono de UIspa con las descargas que han fallado
+  const action = api.action || api.browserAction;
+  function badge(n) {
+    try {
+      action?.setBadgeBackgroundColor?.({ color: "#d93025" });
+      action?.setBadgeText?.({ text: String(n) });
+      action?.setTitle?.({ title: `UIspa: ${n === 1 ? "1 descarga ha fallado" : `${n} descargas han fallado`} en Download Station` });
+    } catch (_) {}
+  }
+  function clearBadge() {
+    try { action?.setBadgeText?.({ text: "" }); action?.setTitle?.({ title: "Ajustes de UIspa" }); } catch (_) {}
   }
 
   async function test(raw) {
@@ -306,7 +396,11 @@
     return { ok: true, show, movie };
   }
 
-  api.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  // La pestaña deja abierta esta conexión mientras dura la comprobación: así el
+  // segundo plano no se duerme a mitad (sobre todo en Firefox)
+  api.runtime.onConnect.addListener((port) => { if (port.name !== "uispa-ds-watch") return; });
+
+  api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg?.action === "ds-libraries") {
       allLibraries().then(sendResponse, (e) => sendResponse({ ok: false, error: e.message }));
       return true;
@@ -325,7 +419,7 @@
       return true;
     }
     if (msg?.action === "ds-add") {
-      add(msg.links || [], msg.dest).then(sendResponse, (e) => sendResponse({ ok: false, error: e.message }));
+      add(msg.links || [], msg.dest, sender?.tab?.id).then(sendResponse, (e) => sendResponse({ ok: false, error: e.message }));
       return true;
     }
     if (msg?.action === "ds-list") {

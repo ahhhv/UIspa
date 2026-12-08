@@ -168,3 +168,17 @@ html.hcm-light .hc-play:hover { color: #04202b; }
 .hc-nas-pop .hc-nas-confirm { margin-top: 12px; padding: 10px 12px; border: 1px solid #5096ff; border-radius: 10px; background: rgba(80, 150, 255, .08); }
 .hc-nas-pop .hc-nas-confirm-text { color: #e6ebf5; font-size: 13px; margin-bottom: 10px; }
 .hc-nas-pop .hc-nas-confirm .hc-nas-actions { margin-top: 0; flex-wrap: wrap; }
+
+/* Comprobación de las descargas en el NAS (abajo a la derecha) */
+#hc-nas-watch { position: fixed; right: 18px; bottom: 18px; z-index: 2147483600; display: flex; flex-direction: column; gap: 8px; align-items: flex-end;
+  font: 14px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif; pointer-events: none; }
+#hc-nas-watch .hc-nw { pointer-events: auto; position: relative; max-width: 420px; padding: 10px 34px 10px 14px; border-radius: 12px; color: #e8eaf0;
+  background: #1c1f26; border: 1px solid rgba(255, 255, 255, .12); box-shadow: 0 10px 30px rgba(0, 0, 0, .4); }
+#hc-nas-watch .hc-nw.ok { border-color: rgba(111, 207, 143, .6); color: #b9f0cb; }
+#hc-nas-watch .hc-nw.err { border-color: rgba(240, 123, 107, .7); }
+#hc-nas-watch .hc-nw ul { margin: 6px 0 8px; padding-left: 18px; color: #f3b4aa; }
+#hc-nas-watch .hc-nw li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 360px; }
+#hc-nas-watch .hc-nw-x { position: absolute; top: 6px; right: 8px; border: 0; background: none; color: #9aa0ad; cursor: pointer; font-size: 13px; padding: 2px 4px; }
+#hc-nas-watch .hc-nw-x:hover { color: #fff; }
+#hc-nas-watch .hc-nw-retry { padding: 6px 12px; border-radius: 8px; border: 1px solid #f07b6b; background: #f07b6b; color: #2a0b06; font: 600 13px "Segoe UI", system-ui, sans-serif; cursor: pointer; }
+#hc-nas-watch .hc-nw-retry:disabled { opacity: .6; cursor: progress; }
