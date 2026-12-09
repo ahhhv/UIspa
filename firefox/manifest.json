@@ -1,13 +1,14 @@
 {
   "manifest_version": 2,
   "name": "UIspa",
-  "version": "4.8.1",
+  "version": "4.8.2",
   "description": "Rediseño limpio de Hispashare, copia cómoda de enlaces ed2k y aviso de lo que ya tienes en Plex o Jellyfin y envío a Synology Download Station.",
   "icons": {
     "48": "icons/icon48.png",
     "96": "icons/icon96.png"
   },
   "permissions": [
+    "alarms",
     "clipboardWrite",
     "contextMenus",
     "activeTab",
