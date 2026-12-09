@@ -41,7 +41,8 @@ Extensión para **Chrome**, **Firefox** y **Safari** (experimental) que da a [Hi
 - Las últimas carpetas usadas salen como atajos; cuántas, se elige en Ajustes → Descargas → NAS (0 para ninguna).
 - Con **Plex, Jellyfin, Emby o Kodi** conectado, el recuadro se abre en la carpeta del título si ya lo tienes en tu biblioteca. Lo que aún no tienes se abre en la biblioteca que elijas en Ajustes → Descargas → NAS (una para series y otra para películas); para una serie nueva propone una carpeta con su nombre y te pregunta antes de crearla. Todas tus bibliotecas salen como atajos 📺 con su nombre. Si el servidor va en Docker y ve otras rutas (`/tv/…` en vez de `medialibrary/tv/…`), UIspa busca la equivalencia solo; si no la encuentra, se puede escribir en Ajustes → Descargas → NAS.
 - Al enviar eliges la carpeta navegando por las carpetas del NAS, o escribiéndola. Se abre en la última que usaste, tienes atajos a la carpeta por defecto y a las recientes, y puedes crear carpetas nuevas.
-- **Comprobación tras enviar:** Download Station a veces deja alguna descarga eD2k en «Error» nada más crearla, al azar. Durante el minuto siguiente UIspa mira cómo han quedado las que ha enviado; las que estén en error las borra y las vuelve a mandar (hasta 3 veces). Abajo a la derecha se ve cómo va («✓ 6 de 6 en marcha en el NAS · 1 reintentada») y, si alguna sigue fallando, cuál es y un botón **↻ Reintentar**. Si has cerrado la pestaña, el icono de UIspa muestra en rojo cuántas han fallado.
+- **Comprobación tras enviar:** Download Station a veces pasa alguna descarga eD2k a «Error», al azar, nada más crearla o al rato de empezar. Durante los 15 minutos siguientes UIspa vigila las que ha enviado (aunque cierres la pestaña); las que pasen a error las borra y las vuelve a mandar (hasta 3 veces). Abajo a la derecha se ve cómo va («✓ 6 de 6 en marcha en el NAS · 1 reintentada») y, si alguna sigue fallando, cuál es y un botón **↻ Reintentar**. Si has cerrado la pestaña, el icono de UIspa muestra en rojo cuántas han fallado.
+- Si mandas algo que ya está en Download Station, no se duplica: si está en «Error» se borra y se vuelve a mandar; si se está bajando o ya ha terminado, UIspa te dice que ya estaba.
 
 **Favoritos**
 - Botón **☆ Añadir a favoritos** en cada ficha (pasa a **★ En favoritos**, en dorado) y una estrella ☆ en las carátulas de la portada al pasar el ratón.
@@ -268,6 +269,11 @@ Las tres versiones comparten el mismo código; solo cambian el manifiesto y el s
 - La coincidencia exacta con el servidor se basa en el tamaño que muestra la web, redondeado a dos decimales. Si renombras o recomprimes un archivo, aparecerá como «≈» u «otra calidad».
 
 ## Novedades
+
+**4.8.2**
+- **La comprobación del NAS vigila 15 minutos:** algunas descargas pasan a «Error» al rato de empezar, no nada más crearlas. Ahora UIspa las vigila durante 15 minutos (aunque cierres la pestaña) y reintenta las que fallen.
+- Arreglado: volver a mandar algo que estaba en «Error» en Download Station daba «El NAS respondió con el error 409». Ahora UIspa borra antes la que estaba en error; y si ya se está bajando o ha terminado, no la reenvía y te avisa.
+- Pide el permiso «alarms» del navegador, para poder seguir vigilando con la pestaña cerrada (no muestra ningún aviso al actualizar).
 
 **4.8.1**
 - **Envíos al NAS más fiables:** Download Station a veces deja alguna descarga eD2k en «Error» nada más crearla, al azar. Ahora UIspa comprueba durante el minuto siguiente cómo han quedado las que has enviado y reintenta solo las que fallan (hasta 3 veces). Abajo a la derecha ves cómo va y, si alguna sigue fallando, cuál es y un botón **↻ Reintentar**; si has cerrado la pestaña, el icono de UIspa lo marca en rojo.

@@ -25,7 +25,8 @@
     402: "El usuario no tiene permiso para escribir en la carpeta de destino",
     403: "La carpeta de destino no existe",
     406: "Download Station no tiene carpeta de destino predeterminada: indica una en los ajustes de UIspa",
-    407: "No se pudo usar la carpeta de destino"
+    407: "No se pudo usar la carpeta de destino",
+    409: "Download Station la ha rechazado (409): seguramente ya la tiene en la lista"
   };
   const COMMON_ERRORS = {
     102: "Download Station no está instalado o no está en marcha",
@@ -161,34 +162,18 @@
   // Las comas separan enlaces en la API: se codifican las que haya dentro de un nombre
   const encodeLink = (l) => l.replace(/,/g, "%2C");
 
-  // dest: carpeta elegida al enviar; si viene vacía, la carpeta por defecto de los ajustes.
-  // tabId: pestaña que lo envía, para contarle luego cómo han quedado (watch)
-  async function add(links, chosen, tabId) {
-    const cfg = await config();
-    if (!cfg) return { ok: false, error: "Download Station no está configurado" };
-    const params = { method: "create", uri: links.map(encodeLink).join(",") };
-    const dest = cleanDir(chosen) || cfg.dest;
-    if (dest) params.destination = dest;
-    await ds(cfg, "SYNO.DownloadStation.Task", params, TASK_ERRORS);
-    // recuerda las últimas carpetas usadas para ofrecerlas la próxima vez
-    if (dest) {
-      const recent = [dest, ...cfg.recent.filter((d) => d !== dest)].slice(0, 20);
-      await api.storage.local.set({ dsRecent: recent });
-    }
-    const id = `w${Date.now()}${Math.random().toString(36).slice(2, 6)}`;
-    const watching = links.some((l) => ed2kOf(l));
-    if (watching) watch(cfg, id, links, dest, tabId).catch((e) => console.warn("[UIspa] comprobación del NAS:", e));
-    return { ok: true, count: links.length, destination: dest || "", watch: watching ? id : null };
-  }
-
   // ------------------------------------------------ comprobar y reintentar
-  // Download Station a veces deja alguna descarga eD2k en «Error» nada más
-  // crearla, al azar: reenviando la misma, entra bien. Así que, tras enviar,
-  // UIspa mira cómo han quedado las suyas (las busca por el hash del enlace) y
-  // las que estén en error, o no aparezcan, las borra y las vuelve a mandar,
-  // hasta 3 veces. Va contando el resultado a la pestaña que las envió.
-  const CHECKS = [6, 12, 20, 30, 45, 60, 75];   // segundos desde el envío
+  // Download Station a veces pasa alguna descarga eD2k a «Error», al azar: nada
+  // más crearla o al rato de empezar. Reenviándola, entra bien. Así que UIspa
+  // vigila cada envío durante 15 minutos (aunque cierres la pestaña: lo guarda y
+  // lo revisa con una alarma cada minuto), localiza sus descargas por el hash
+  // del enlace y las que pasen a «Error» las borra y las vuelve a mandar, hasta
+  // 3 veces. Va contando el resultado a la pestaña que las envió.
+  const TASK = "SYNO.DownloadStation.Task";
+  const WATCH_MS = 15 * 60 * 1000;
+  const QUICK = [6, 12, 20, 30, 45, 60];   // primeras comprobaciones, en segundos
   const MAX_TRIES = 3;
+  const ALARM = "uispa-ds-watch";
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   function ed2kOf(link) {
     const m = /^ed2k:\/\/\|file\|([^|]+)\|(\d+)\|([0-9a-f]{32})\|/i.exec(String(link || "").trim());
@@ -202,56 +187,138 @@
     return tasks.find((t) => String(t.additional?.detail?.uri || "").toUpperCase().includes(`|${it.hash}|`))
       || tasks.find((t) => same(t.title, it.name) && (!Number(t.size) || Number(t.size) === it.size));
   }
+  const listTasks = async (cfg) => (await ds(cfg, TASK, { method: "list", additional: "detail", offset: 0, limit: -1 })).tasks || [];
+  // Borra una descarga y espera a que desaparezca de la lista: si se reenvía
+  // antes, Download Station la rechaza porque «ya existe» (error 409)
+  async function removeTask(cfg, it, t) {
+    await ds(cfg, TASK, { method: "delete", id: t.id, force_complete: "false" }).catch(() => {});
+    for (let i = 0; i < 12; i++) {
+      await sleep(700);
+      const tasks = await listTasks(cfg).catch(() => null);
+      if (tasks && !findTask(tasks, it)) return true;
+    }
+    return false;
+  }
+  const createParams = (links, dest) => {
+    const p = { method: "create", uri: links.map(encodeLink).join(",") };
+    if (dest) p.destination = dest;
+    return p;
+  };
 
-  async function watch(cfg, id, links, dest, tabId) {
-    const items = links.map(ed2kOf).filter(Boolean).map((it) => ({ ...it, tries: 0, state: "pending", since: 0 }));
-    const others = links.length - items.length;   // otros tipos de enlace: no se comprueban
+  // dest: carpeta elegida al enviar; si viene vacía, la carpeta por defecto de los ajustes.
+  // tabId: pestaña que lo envía, para contarle luego cómo han quedado
+  async function add(links, chosen, tabId) {
+    const cfg = await config();
+    if (!cfg) return { ok: false, error: "Download Station no está configurado" };
+    const dest = cleanDir(chosen) || cfg.dest;
     clearBadge();
-    const start = Date.now();
-    const tell = (done) => {
-      const msg = {
-        action: "ds-watch", id, done, dest: dest || "", total: links.length,
-        ok: items.filter((i) => i.state === "ok").length + others,
-        retried: items.filter((i) => i.tries > 0 && i.state === "ok").length,
-        failed: items.filter((i) => i.state === "failed").map((i) => ({ name: i.name, link: i.link, why: i.why || "" }))
-      };
-      const sent = tabId != null ? api.tabs.sendMessage(tabId, msg).then(() => true, () => false) : Promise.resolve(false);
-      // si ya no está la pestaña, que al menos se vea en el icono
-      if (done && msg.failed.length) sent.then((ok) => { if (!ok) badge(msg.failed.length); });
+    // Antes de enviar, lo que ya está en Download Station: si está en «Error» se
+    // borra para mandarlo de nuevo; si se está bajando o ya terminó, no se
+    // reenvía (Download Station lo rechazaría con el error 409)
+    let send = links;
+    const already = [];
+    const parsed = links.map(ed2kOf);
+    if (parsed.some(Boolean)) {
+      const tasks = await listTasks(cfg).catch(() => null);
+      if (tasks) {
+        send = [];
+        for (let i = 0; i < links.length; i++) {
+          const it = parsed[i];
+          const t = it && findTask(tasks, it);
+          if (!t) send.push(links[i]);
+          else if (t.status === "error") { await removeTask(cfg, it, t); send.push(links[i]); }
+          else already.push(it.name);
+        }
+      }
+    }
+    if (send.length) await ds(cfg, TASK, createParams(send, dest), TASK_ERRORS);
+    // recuerda las últimas carpetas usadas para ofrecerlas la próxima vez
+    if (dest && send.length) {
+      const recent = [dest, ...cfg.recent.filter((d) => d !== dest)].slice(0, 20);
+      await api.storage.local.set({ dsRecent: recent });
+    }
+    const items = send.map(ed2kOf).filter(Boolean);
+    const id = items.length ? `w${Date.now()}${Math.random().toString(36).slice(2, 6)}` : null;
+    if (id) await startWatch(id, items, send.length - items.length, dest, tabId);
+    return { ok: true, count: send.length, already: already.length, destination: dest || "", watch: id };
+  }
+
+  async function startWatch(id, items, others, dest, tabId) {
+    const now = Date.now();
+    const { dsWatch = {} } = await api.storage.local.get("dsWatch");
+    dsWatch[id] = {
+      tabId: tabId ?? null, dest: dest || "", others, until: now + WATCH_MS, told: false, sig: "",
+      items: items.map((it) => ({ ...it, tries: 0, state: "pending", since: now, why: "" }))
     };
-    for (let round = 0; round < CHECKS.length; round++) {
-      await sleep(Math.max(0, start + CHECKS[round] * 1000 - Date.now()));
-      await api.storage.local.get("dsUrl");   // mantiene vivo el segundo plano mientras dura
-      let tasks;
-      try { tasks = (await ds(cfg, "SYNO.DownloadStation.Task", { method: "list", additional: "detail", offset: 0, limit: -1 })).tasks || []; }
-      catch (_) { continue; }
-      const last = round === CHECKS.length - 1;
+    await api.storage.local.set({ dsWatch });
+    try { api.alarms?.create(ALARM, { periodInMinutes: 1 }); } catch (_) {}
+    QUICK.forEach((sec) => setTimeout(() => checkAll().catch(() => {}), sec * 1000));
+  }
+
+  // Una sola comprobación a la vez, sea por las rápidas o por la alarma
+  let checking = null;
+  function checkAll() {
+    if (!checking) checking = runCheck().finally(() => { checking = null; });
+    return checking;
+  }
+
+  async function runCheck() {
+    const { dsWatch = {} } = await api.storage.local.get("dsWatch");
+    const ids = Object.keys(dsWatch);
+    if (!ids.length) { try { api.alarms?.clear(ALARM); } catch (_) {} return; }
+    const cfg = await config();
+    if (!cfg) { await api.storage.local.remove("dsWatch"); return; }
+    let tasks;
+    try { tasks = await listTasks(cfg); } catch (_) { return; }
+    const now = Date.now();
+    for (const id of ids) {
+      const w = dsWatch[id];
+      const expired = now > w.until;
       const redo = [];
-      for (const it of items) {
-        if (it.state === "ok" || it.state === "failed") continue;
+      for (const it of w.items) {
+        if (it.state === "failed" || it.state === "done") continue;
         const t = findTask(tasks, it);
-        if (t && t.status !== "error") { it.state = "ok"; continue; }
+        if (t && t.status !== "error") { it.state = /^(finished|seeding)$/.test(t.status) ? "done" : "ok"; continue; }
+        // ya no está y antes iba bien: la has quitado tú o Download Station la ha retirado al terminar
+        if (!t && it.state === "ok") { it.state = "done"; continue; }
         // aún no aparece: se le da un rato antes de darla por perdida
-        if (!t && Date.now() - (it.since || start) < 11000) continue;
-        if (it.tries >= MAX_TRIES || last) {
+        if (!t && now - it.since < 11000 && !expired) continue;
+        if (it.tries >= MAX_TRIES || expired) {
           it.state = "failed";
           it.why = t ? (t.status_extra?.error_detail || "error") : "no aparece en Download Station";
           continue;
         }
         it.tries++;
-        it.since = Date.now();
-        if (t) await ds(cfg, "SYNO.DownloadStation.Task", { method: "delete", id: t.id, force_complete: "false" }).catch(() => {});
+        it.since = now;
+        it.state = "retry";
+        it.why = t?.status_extra?.error_detail || "";
+        if (t) await removeTask(cfg, it, t);
         redo.push(it);
       }
-      if (redo.length) {
-        const params = { method: "create", uri: redo.map((i) => encodeLink(i.link)).join(",") };
-        if (dest) params.destination = dest;
-        await ds(cfg, "SYNO.DownloadStation.Task", params, TASK_ERRORS).catch(() => {});
-      }
-      const done = items.every((i) => i.state === "ok" || i.state === "failed");
-      tell(done);
-      if (done) return;
+      if (redo.length) await ds(cfg, TASK, createParams(redo.map((i) => i.link), w.dest), TASK_ERRORS).catch((e) => redo.forEach((i) => { i.why = e.message; }));
+      const settled = w.items.every((i) => i.state !== "pending" && i.state !== "retry");
+      const sig = w.items.map((i) => i.state[0] + i.tries).join("");
+      // a la pestaña: el progreso hasta que todas están colocadas; después, solo si algo cambia
+      if (!settled && !w.told) await tell(id, w, false);
+      else if (settled && sig !== w.sig) { w.sig = sig; w.told = true; await tell(id, w, true); }
+      // terminada la vigilancia (o todas acabadas / fallidas), se olvida
+      if (expired || w.items.every((i) => i.state === "done" || i.state === "failed")) delete dsWatch[id];
     }
+    await api.storage.local.set({ dsWatch });
+    if (!Object.keys(dsWatch).length) { try { api.alarms?.clear(ALARM); } catch (_) {} }
+  }
+
+  async function tell(id, w, done) {
+    const msg = {
+      action: "ds-watch", id, done, dest: w.dest, total: w.items.length + w.others,
+      ok: w.items.filter((i) => i.state === "ok" || i.state === "done").length + w.others,
+      retried: w.items.filter((i) => i.tries > 0 && (i.state === "ok" || i.state === "done")).length,
+      failed: w.items.filter((i) => i.state === "failed").map((i) => ({ name: i.name, link: i.link, why: i.why || "" }))
+    };
+    let reached = false;
+    if (w.tabId != null) reached = await api.tabs.sendMessage(w.tabId, msg).then(() => true, () => false);
+    // si ya no está la pestaña, que al menos se vea en el icono
+    if (!reached && msg.failed.length) badge(msg.failed.length);
   }
 
   // Número rojo en el icono de UIspa con las descargas que han fallado
@@ -266,6 +333,7 @@
   function clearBadge() {
     try { action?.setBadgeText?.({ text: "" }); action?.setTitle?.({ title: "Ajustes de UIspa" }); } catch (_) {}
   }
+
 
   async function test(raw) {
     mem.apis = null; mem.sids = {};
@@ -399,6 +467,10 @@
   // La pestaña deja abierta esta conexión mientras dura la comprobación: así el
   // segundo plano no se duerme a mitad (sobre todo en Firefox)
   api.runtime.onConnect.addListener((port) => { if (port.name !== "uispa-ds-watch") return; });
+  // la vigilancia de los envíos sigue aunque se cierre la pestaña (y tras reiniciar el navegador)
+  api.alarms?.onAlarm.addListener((a) => { if (a.name === ALARM) checkAll().catch(() => {}); });
+  globalThis.__uispaDsCheck = () => checkAll();   // también para las pruebas
+  api.runtime.onStartup?.addListener(() => checkAll().catch(() => {}));
 
   api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg?.action === "ds-libraries") {

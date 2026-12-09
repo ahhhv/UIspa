@@ -594,7 +594,7 @@
       if (!links.length) { toast("No se han encontrado enlaces", true); return; }
       const r = await api.runtime.sendMessage({ action: "ds-add", links, dest });
       if (r?.ok) {
-        toast(`📥 ${r.count === 1 ? "Enviado 1 enlace" : `Enviados ${r.count} enlaces`} a Download Station${r.destination ? " · " + r.destination : ""}`);
+        toast(nasSentText(r));
         startWatch(r.watch);
         if (btn.classList.contains("hc-copy-btn")) { btn.textContent = "✔"; setTimeout(() => (btn.textContent = "📥"), 1500); }
       } else {
@@ -962,6 +962,13 @@
   // Tras enviar a Download Station, el segundo plano mira cómo han quedado las
   // descargas y reintenta las que se queden en «Error» (synology-bg.js). Aquí
   // se enseña cómo va, abajo a la derecha, y se ofrece reintentar las que fallen.
+  // «📥 Enviados 6 enlaces…»; si alguno ya estaba bajándose o terminado, no se reenvía y se dice
+  function nasSentText(r, again) {
+    const n = r.count || 0, a = r.already || 0;
+    const sent = n ? `📥 ${n === 1 ? (again ? "Reenviado 1 enlace" : "Enviado 1 enlace") : `${again ? "Reenviados" : "Enviados"} ${n} enlaces`} a Download Station${r.destination ? " · " + r.destination : ""}` : "";
+    const had = a ? `${a === 1 ? "1 ya estaba" : `${a} ya estaban`} en Download Station` : "";
+    return n && a ? `${sent} (${had})` : n ? sent : `📥 ${a === 1 ? "Ya estaba" : "Ya estaban todos"} en Download Station`;
+  }
   const watches = new Map();
   function startWatch(id) {
     if (!id) return;
@@ -1025,7 +1032,7 @@
       catch (e) { r = { ok: false, error: e.message }; }
       if (!r?.ok) { retry.disabled = false; toast("Download Station: " + (r?.error || "no se pudo enviar"), true); return; }
       close();
-      toast(`📥 ${r.count === 1 ? "Reenviado 1 enlace" : `Reenviados ${r.count} enlaces`} a Download Station`);
+      toast(nasSentText(r, true));
       startWatch(r.watch);
     });
     box.replaceChildren(x, head, list, retry);
@@ -1043,7 +1050,7 @@
       if (dest === null) return false;
       try {
         const r = await api.runtime.sendMessage({ action: "ds-add", links, dest });
-        if (r?.ok) { toast(`📥 ${r.count === 1 ? "Enviado 1 enlace" : `Enviados ${r.count} enlaces`} a Download Station${r.destination ? " · " + r.destination : ""}`); startWatch(r.watch); return true; }
+        if (r?.ok) { toast(nasSentText(r)); startWatch(r.watch); return true; }
         toast("Download Station: " + (r?.error || "no se pudo enviar"), true);
       } catch (e) { toast("Error al enviar a Download Station: " + e.message, true); }
       return false;
