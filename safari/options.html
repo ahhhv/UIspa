@@ -409,6 +409,29 @@
     <p class="muted small">La clave se guarda solo en este navegador y únicamente se envía a OMDb. Las notas se guardan unos días para no gastar consultas.</p>
   </section>
 
+  <section id="sec-seerr">
+    <h2>Seerr: peticiones</h2>
+    <p class="muted">Si tú o tu familia pedís películas y series en <a href="https://seerr.dev/" target="_blank" rel="noopener">Seerr</a>, UIspa las busca en Hispashare y te las enseña en <b>🙋 Peticiones</b> (en la barra de arriba), con la versión de tu calidad lista para mandarla al NAS. En Seerr no se cambia nada: cuando la petición llega a tu servidor, Seerr la da por disponible y desaparece sola de la lista.</p>
+    <label for="seerrUrl">Dirección de Seerr</label>
+    <input id="seerrUrl" type="url" autocomplete="off" spellcheck="false" placeholder="http://192.168.1.50:5055">
+    <label for="seerrKey">Clave de API</label>
+    <input id="seerrKey" type="password" autocomplete="off" spellcheck="false" placeholder="Pega aquí la clave de API de Seerr">
+    <details class="help">
+      <summary>Dónde está la clave</summary>
+      <ol>
+        <li>Entra en Seerr con una cuenta de administrador.</li>
+        <li>Ve a <b>Ajustes → General</b>: ahí está la <b>Clave de API</b>. Cópiala y pégala aquí.</li>
+        <li>La dirección es la misma con la que abres Seerr en el navegador (normalmente con el puerto <code>5055</code>, o la de tu proxy inverso).</li>
+      </ol>
+    </details>
+    <div class="actions">
+      <button id="seerrSave" type="button">Probar y guardar</button>
+      <button id="seerrRemove" type="button" class="ghost">Quitar</button>
+    </div>
+    <div id="seerrStatus" role="status"></div>
+    <p class="muted small">La dirección y la clave se guardan solo en este navegador y únicamente se envían a tu Seerr. UIspa solo lee las peticiones; no aprueba ni cambia nada.</p>
+  </section>
+
   <section id="sec-backup">
     <h2>Copia de seguridad</h2>
     <p class="muted">Guarda toda la configuración de UIspa en un archivo para pasarla a otro navegador u ordenador (de Chrome a Firefox, por ejemplo) o para tenerla a salvo.</p>

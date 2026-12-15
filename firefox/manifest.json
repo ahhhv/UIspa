@@ -26,6 +26,7 @@
       "amule-bg.js",
       "tmdb-bg.js",
       "omdb-bg.js",
+      "seerr-bg.js",
       "setup-bg.js",
       "background.js"
     ]
@@ -73,6 +74,7 @@
         "media.js",
         "favorites.js",
         "discover.js",
+        "peticiones.js",
         "trailer.js",
         "ratings.js",
         "plex-search.js",

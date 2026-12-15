@@ -65,6 +65,7 @@
         "media.js",
         "favorites.js",
         "discover.js",
+        "peticiones.js",
         "trailer.js",
         "ratings.js",
         "plex-search.js",

@@ -89,7 +89,7 @@ async function releaseHost(url) {
   if (!url) return;
   try {
     const pat = hostPattern(url);
-    const s = await api.storage.local.get(["plexUrl", "jfUrl", "embyUrl", "kodiUrl", "dsUrl", "amUrl"]);
+    const s = await api.storage.local.get(["plexUrl", "jfUrl", "embyUrl", "kodiUrl", "seerrUrl", "dsUrl", "amUrl"]);
     const inUse = Object.values(s).some((u) => { try { return u && hostPattern(u) === pat; } catch (_) { return false; } });
     if (!inUse) await api.permissions.remove({ origins: [pat] });
   } catch (_) {}
@@ -412,10 +412,11 @@ const uiNav = (() => {
     { id: "favoritos", label: "⭐ Favoritos", secs: ["sec-favs"] },
     { id: "queveo", label: "🎲 Qué veo esta noche", secs: ["sec-discover"] },
     { id: "claves", label: "🎬 Tráileres y notas", secs: ["sec-keys"], dot: (s) => !!(s.tmdbKey || s.omdbKey) },
+    { id: "seerr", label: "🙋 Seerr", secs: ["sec-seerr"], dot: (s) => !!(s.seerrUrl && s.seerrKey) },
     { id: "copia", label: "💾 Copia de seguridad", secs: ["sec-backup"] }
   ];
   TABS[2].dot = (s) => TABS[2].subs.some((x) => x.dot?.(s));
-  const KEYS = ["plexUrl", "plexToken", "jfUrl", "jfKey", "embyUrl", "embyKey", "kodiUrl", "dsUrl", "dsUser", "dsPass", "amUrl", "tmdbKey", "omdbKey"];
+  const KEYS = ["plexUrl", "plexToken", "jfUrl", "jfKey", "embyUrl", "embyKey", "kodiUrl", "dsUrl", "dsUser", "dsPass", "amUrl", "tmdbKey", "omdbKey", "seerrUrl", "seerrKey"];
   let cur = "apariencia", sub = "local";
 
   const mk = (label, onclick) => {
@@ -987,6 +988,46 @@ const uiNav = (() => {
   });
 }
 
+// ------------------------------------------------------------ Seerr
+{
+  const say = (msg, cls = "") => { const st = $("seerrStatus"); st.className = cls; st.textContent = msg; };
+  api.storage.local.get(["seerrUrl", "seerrKey"]).then((s) => {
+    $("seerrUrl").value = s.seerrUrl || "";
+    $("seerrKey").value = s.seerrKey || "";
+    if (s.seerrUrl && s.seerrKey) say("Seerr configurado.", "ok");
+  });
+  $("seerrSave").addEventListener("click", async () => {
+    let url = $("seerrUrl").value.trim();
+    const key = $("seerrKey").value.trim();
+    if (!/^https?:\/\//i.test(url) && url) url = "http://" + url;
+    try { const u = new URL(url); u.pathname = u.pathname.replace(/\/(api\/v1\/?)?$/i, ""); url = u.href.replace(/\/+$/, ""); } catch (_) { url = ""; }
+    if (!url) { say("Escribe la dirección de tu Seerr, por ejemplo http://192.168.1.50:5055", "err"); return; }
+    if (!key) { say("Pega la clave de API de Seerr (Ajustes → General).", "err"); return; }
+    $("seerrUrl").value = url;
+    let granted = false;
+    try { granted = await api.permissions.request({ origins: [hostPattern(url)] }); } catch (_) {}
+    if (!granted) { say("Sin el permiso para acceder a esa dirección no se puede usar Seerr.", "err"); return; }
+    say("Probando…");
+    const r = await api.runtime.sendMessage({ action: "seerr-test", url, key }).catch((e) => ({ ok: false, error: e.message }));
+    if (!r?.ok) { say("No funciona: " + (r?.error || "error desconocido"), "err"); return; }
+    await api.storage.local.set({ seerrUrl: url, seerrKey: key });
+    await api.storage.local.remove(["seerrList", "seerrMatch"]);
+    api.runtime.sendMessage({ action: "seerr-reset" }).catch(() => {});
+    const n = r.pending;
+    say(`¡Funciona! Conectado${r.user ? " como " + r.user : ""}${r.version ? " (Seerr " + r.version + ")" : ""}.` +
+      (n != null ? ` ${n === 0 ? "No hay peticiones pendientes." : n === 1 ? "Hay 1 petición sin disponer." : `Hay ${n} peticiones sin disponer.`}` : "") +
+      " Las verás en «🙋 Peticiones», en la barra de arriba de Hispashare.", "ok");
+  });
+  $("seerrRemove").addEventListener("click", async () => {
+    const { seerrUrl } = await api.storage.local.get("seerrUrl");
+    await api.storage.local.remove(["seerrUrl", "seerrKey", "seerrList", "seerrMatch", "seerrSent"]);
+    $("seerrUrl").value = ""; $("seerrKey").value = "";
+    api.runtime.sendMessage({ action: "seerr-reset" }).catch(() => {});
+    await releaseHost(seerrUrl);
+    say("Seerr desconectado.");
+  });
+}
+
 // ------------------------------------------------------------ OMDb
 {
   const say = (msg, cls = "") => { const st = $("omdbStatus"); st.className = cls; st.textContent = msg; };
@@ -1018,7 +1059,7 @@ const uiNav = (() => {
 // Archivo JSON con todo lo de storage.local (y storage.sync, donde pueden ir los
 // favoritos), menos las cachés. Las contraseñas y claves solo si se marca la casilla.
 {
-  const SECRETS = ["plexToken", "jfKey", "embyKey", "kodiPass", "dsPass", "amPass", "tmdbKey", "omdbKey"];
+  const SECRETS = ["plexToken", "jfKey", "embyKey", "kodiPass", "seerrKey", "dsPass", "amPass", "tmdbKey", "omdbKey"];
   const SKIP = (k) => /Cache$/.test(k);              // cachés: se rehacen solas
   const say = (msg, cls = "") => { const st = $("bkStatus"); st.className = cls; st.textContent = msg; };
   const version = api.runtime.getManifest().version;
@@ -1073,7 +1114,7 @@ const uiNav = (() => {
     // permisos de las direcciones de la copia (hay que darlos con un clic)
     const s = await api.storage.local.get(null);
     const origins = new Set();
-    for (const k of ["plexUrl", "jfUrl", "embyUrl", "kodiUrl", "dsUrl", "amUrl"]) if (s[k]) { try { origins.add(hostPattern(s[k])); } catch (_) {} }
+    for (const k of ["plexUrl", "jfUrl", "embyUrl", "kodiUrl", "seerrUrl", "dsUrl", "amUrl"]) if (s[k]) { try { origins.add(hostPattern(s[k])); } catch (_) {} }
     if (s.tmdbKey) origins.add("https://api.themoviedb.org/*");
     if (s.omdbKey) origins.add("https://www.omdbapi.com/*");
     pending = [];

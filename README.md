@@ -207,6 +207,17 @@ Cada ficha tiene un botón **▶ Ver tráiler**. Sin configurar nada, busca el t
   - Cada título se identifica por el enlace a IMDb de la ficha. Si la ficha no lo tiene, se busca por el título original o el español, y solo se acepta si el título coincide y los años encajan (en una serie, cualquier año entre su estreno y su final). Si no hay ninguno claro, no se muestra nada.
   - Encima del mapa de calor pone qué serie se ha usado, con sus años y un enlace a IMDb («Serie: Breaking Bad (2008–2013) · IMDb ↗»), y avisa si se encontró por el título. Lo mismo sale al pasar el ratón por Rotten Tomatoes y Metacritic.
 
+## Peticiones de Seerr
+
+Si tú o tu familia pedís películas y series en [Seerr](https://seerr.dev/), UIspa hace de puente entre Seerr, Hispashare y Download Station:
+
+1. En **Ajustes → 🙋 Seerr** pones la dirección de tu Seerr y su clave de API (Seerr → Ajustes → General).
+2. UIspa lee las peticiones que aún no están en tu servidor (pendientes o aprobadas) y busca cada una en Hispashare: por título, confirmando que es la buena por su código de IMDb. En las series busca la ficha que tiene la temporada pedida y, si la ficha trae varias temporadas, se queda solo con los capítulos de esa.
+3. En la barra de arriba sale **🙋 Peticiones** con un contador de las que ya están en Hispashare. Al abrirla ves cada petición (quién la pidió y cuándo) con la versión de tu calidad ya elegida (★); puedes cambiarla en el desplegable.
+4. **📥 Mandar al NAS** la envía a Download Station como siempre (con la carpeta, la comprobación y los reintentos). Lo que aún no está en Hispashare se queda como «Todavía no está» y se vuelve a mirar cada media hora.
+
+En Seerr no se cambia nada: cuando la descarga llega a Plex, Seerr marca la petición como disponible (y avisa a quien la pidió) y desaparece sola de la lista.
+
 ## Copia de seguridad
 
 En los ajustes, pestaña **💾 Copia de seguridad**, puedes **exportar** toda la configuración de UIspa a un archivo e **importarla** en otro navegador u ordenador (de Chrome a Firefox, por ejemplo). Va todo: apariencia, calidad preferida, servidores, NAS (con la carpeta de cada serie y las recientes), descarga remota, favoritos y las listas de «¿Qué veo esta noche?».
@@ -229,7 +240,7 @@ En los ajustes, pestaña **💾 Copia de seguridad**, puedes **exportar** toda l
 | `clipboardWrite` (y `offscreen` en Chrome) | Copiar enlaces al portapapeles, también desde atajos y menús |
 | `contextMenus` | Opciones del menú del botón derecho |
 | `storage` | Guardar la configuración, la apariencia y los favoritos (en tu navegador o sincronizados con tu cuenta, según elijas) |
-| Acceso opcional a la dirección de tu servidor o NAS | Solo se pide si configuras Plex, Jellyfin, Emby, Kodi, Synology o una descarga remota, y únicamente para esa dirección |
+| Acceso opcional a la dirección de tu servidor o NAS | Solo se pide si configuras Plex, Jellyfin, Emby, Kodi, Seerr, Synology o una descarga remota, y únicamente para esa dirección |
 | Acceso opcional a `api.themoviedb.org` | Solo si pones una clave de TMDB para los tráileres |
 | Acceso opcional a `www.omdbapi.com` | Solo si pones una clave de OMDb para las valoraciones |
 
@@ -259,6 +270,7 @@ Las tres versiones comparten el mismo código; solo cambian el manifiesto y el s
 | `discover.js`, `discover.css` | ¿Qué veo esta noche? (cartas tipo Tinder) y estilos del tráiler |
 | `trailer.js`, `tmdb-bg.js` | Botón del tráiler en la ficha y conexión opcional con TMDB |
 | `ratings.js`, `omdb-bg.js` | Más valoraciones en la ficha (TMDB, Rotten Tomatoes, Metacritic, premios) y mapa de calor de capítulos (OMDb) |
+| `peticiones.js`, `seerr-bg.js` | «🙋 Peticiones»: lo pedido en Seerr, buscado en Hispashare y listo para mandar al NAS |
 | `plex-search.js` | En las búsquedas, si ya lo tienes en tu servidor y en qué calidad |
 | `immersive.css`, `spotlight.js` | Diseño Inmersivo y su buscador tipo Spotlight |
 | `setup-bg.js` | Abre el asistente de configuración al instalar |
