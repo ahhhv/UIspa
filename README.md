@@ -284,6 +284,11 @@ Las tres versiones comparten el mismo código; solo cambian el manifiesto y el s
 
 ## Novedades
 
+**4.9.0**
+- **🙋 Peticiones de Seerr:** si pedís películas y series en Seerr, UIspa busca cada petición en Hispashare (confirmándola por su código de IMDb y, en las series, solo los capítulos de la temporada pedida) y te la deja lista para mandarla al NAS con la versión de tu calidad. Un contador en la barra de arriba te dice cuántas ya están en Hispashare. Se configura en Ajustes → 🙋 Seerr; en Seerr no se toca nada.
+- **Notas de los capítulos:** encima del mapa de calor pone de qué serie son («Serie: Breaking Bad (2008–2013) · IMDb ↗») y avisa si se ha encontrado por el título. Cuando la ficha no enlaza a IMDb, solo se acepta una serie cuyo título y años encajen; si no hay ninguna clara, no se muestra nada.
+- Arreglado: en Ajustes → Apariencia faltaba el diseño «Inmersivo», y guardar desde ahí borraba algunas opciones del menú ◐.
+
 **4.8.2**
 - **La comprobación del NAS vigila 15 minutos:** algunas descargas pasan a «Error» al rato de empezar, no nada más crearlas. Ahora UIspa las vigila durante 15 minutos (aunque cierres la pestaña) y reintenta las que fallen.
 - Arreglado: volver a mandar algo que estaba en «Error» en Download Station daba «El NAS respondió con el error 409». Ahora UIspa borra antes la que estaba en error; y si ya se está bajando o ha terminado, no la reenvía y te avisa.
