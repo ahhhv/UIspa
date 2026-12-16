@@ -1,0 +1,108 @@
+{
+  "manifest_version": 3,
+  "name": "UIspa",
+  "version": "5.0.0",
+  "description": "Rediseño de Hispashare: copia ed2k, envío a eMule, aMule o Synology, aviso de lo que tienes en Plex, Jellyfin, Emby o Kodi, y Seerr.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "96": "icons/icon96.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "alarms",
+    "clipboardWrite",
+    "contextMenus",
+    "storage"
+  ],
+  "host_permissions": [
+    "*://*.hispashare.org/*",
+    "*://*.hispashare.com/*"
+  ],
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "*://hispashare.org/*",
+        "*://*.hispashare.org/*",
+        "*://hispashare.com/*",
+        "*://*.hispashare.com/*"
+      ],
+      "js": [
+        "theme-early.js"
+      ],
+      "css": [
+        "theme.css",
+        "content.css",
+        "discover.css",
+        "immersive.css"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "*://hispashare.org/*",
+        "*://*.hispashare.org/*",
+        "*://hispashare.com/*",
+        "*://*.hispashare.com/*"
+      ],
+      "js": [
+        "core.js",
+        "theme.js"
+      ],
+      "run_at": "document_end"
+    },
+    {
+      "matches": [
+        "*://hispashare.org/*",
+        "*://*.hispashare.org/*",
+        "*://hispashare.com/*",
+        "*://*.hispashare.com/*"
+      ],
+      "js": [
+        "content.js",
+        "media.js",
+        "favorites.js",
+        "discover.js",
+        "peticiones.js",
+        "novedades.js",
+        "envios.js",
+        "trailer.js",
+        "ratings.js",
+        "plex-search.js",
+        "spotlight.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "commands": {
+    "copy-all": {
+      "suggested_key": {
+        "default": "Alt+Shift+C"
+      },
+      "description": "Copiar todos los enlaces ed2k de la página"
+    },
+    "copy-selected": {
+      "suggested_key": {
+        "default": "Alt+Shift+S"
+      },
+      "description": "Copiar los capítulos marcados"
+    }
+  },
+  "action": {
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    },
+    "default_title": "Ajustes de UIspa"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "homepage_url": "https://github.com/ahhhv/UIspa"
+}

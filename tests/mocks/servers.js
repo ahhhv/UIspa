@@ -53,8 +53,8 @@ async function ds() {
       if (p.method === 'create') {
         for (const raw of p.uri.split(',')) {
           const l = raw.replace(/%2C/g, ','); const f = l.split('|'); const hash = (f[4] || '').toUpperCase();
-          const fail = l.includes('FALLA') && !state.failed.has(hash); if (fail) state.failed.add(hash);
-          state.tasks.push({ id: 'dbid_' + (++n), type: 'emule', title: decodeURIComponent(f[2]), size: f[3], status: fail ? 'error' : 'downloading', status_extra: fail ? { error_detail: 'unknown' } : null, additional: { detail: { uri: l, destination: p.destination || 'docker/data' } } });
+          const fail = l.includes('SIEMPRE') || (l.includes('FALLA') && !state.failed.has(hash)); if (fail) state.failed.add(hash);
+          state.tasks.push({ id: 'dbid_' + (++n), type: 'emule', title: decodeURIComponent(f[2]), size: f[3], status: fail ? 'error' : 'downloading', status_extra: fail ? { error_detail: 'unknown' } : null, additional: { detail: { uri: l, destination: p.destination || 'docker/data' }, transfer: { size_downloaded: Math.round(Number(f[3]) * 0.43) } } });
           state.log.push(`crear ${decodeURIComponent(f[2])} → ${fail ? 'error' : 'ok'}`);
         }
         return j(200, { success: true });
@@ -98,6 +98,7 @@ async function amutorrent() {
     let b = null; try { b = JSON.parse(body || 'null'); } catch (_) {}
     if (req.url.startsWith('/api/v1/downloads/ed2k')) { got.push(...(b?.links || [])); return j(200, { results: (b?.links || []).map((link) => ({ link, success: true })) }); }
     if (req.url.startsWith('/api/v1/categories')) return j(200, { data: [{ name: 'Default' }] });
+    if (req.url.startsWith('/api/v1/data/snapshot')) return j(200, { type: 'batch-update', data: { items: got.map((l) => ({ hash: (l.split('|')[4] || '').toLowerCase(), status: 'active', progress: 20, complete: false })) } });
     j(404, {});
   });
   srv.got = got;

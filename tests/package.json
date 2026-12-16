@@ -5,7 +5,7 @@
   "scripts": {
     "test": "node run.js",
     "lint": "addons-linter --self-hosted ../firefox",
-    "check": "../scripts/sync.sh --check && npm run lint && npm test"
+    "check": "node ../scripts/build.js --check && npm run lint && npm test"
   },
   "devDependencies": {
     "addons-linter": "^7.0.0",

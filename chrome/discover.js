@@ -671,8 +671,9 @@
       } finally { b.disabled = false; }
     } }, label);
     const S = globalThis.__uispaSend;
-    if (s.nas) acts.append(send("hcm-g", "📥 Al NAS", (l, b) => S.nas(l, data.info, b)));
-    if (s.remote) acts.append(send("hcm-p", "🐳 Descarga remota", (l) => S.remote(l)));
+    const meta = { from: "descubrir", poster: d.poster || null };
+    if (s.nas) acts.append(send("hcm-g", "📥 Al NAS", (l, b) => S.nas(l, data.info, b, meta)));
+    if (s.remote) acts.append(send("hcm-p", "🐳 Descarga remota", (l) => S.remote(l, { ...meta, info: data.info })));
     if (s.emule) acts.append(send("hcm-r", "▶ eMule", (l) => { S.emule(l); return true; }));
     acts.append(send("hcm-y", "📋 Copiar", (l) => S.copy(l, "")));
   }

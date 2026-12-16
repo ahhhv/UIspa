@@ -179,7 +179,7 @@ Pulsa **Probar conexión** para cargar las categorías, elige una si quieres y p
 2. En la portada (primera página de Novedades) verás el panel **«Tus favoritos»**, ordenado por la última actualización de cada uno. Para quitar uno, pulsa su ★.
 3. En los ajustes, pestaña **Favoritos**, puedes:
    - elegir **dónde se guardan**: en tu cuenta del navegador (sincronizados entre ordenadores) o solo en este navegador. Al cambiar, se mueven solos;
-   - activar o desactivar el **aviso de novedades** (se comprueba una vez al día al abrir la portada);
+   - activar o desactivar el **aviso de novedades** de la portada (se comprueba una vez al día al abrirla); los capítulos nuevos de las series, listos para mandar, están en [⭐ Novedades](#novedades-de-tus-favoritos);
    - ver la lista, quitar favoritos, **exportarlos** a un archivo o **importarlos**.
 
 En Firefox, para que se sincronicen entre ordenadores tienes que tener activada la sincronización de complementos en tu cuenta de Firefox.
@@ -217,11 +217,43 @@ Si tú o tu familia pedís películas y series en [Seerr](https://seerr.dev/), U
 4. En la barra de arriba sale **🙋 Peticiones** con un contador de las que ya están en Hispashare. Al abrirla ves cada petición (quién la pidió y cuándo) con la versión de tu calidad ya elegida (★); puedes cambiarla en el desplegable.
 5. **📥 Mandar al NAS** la envía a Download Station como siempre (con la carpeta, la comprobación y los reintentos). Si además tienes configurada la descarga remota (aMule, aMuTorrent, Rucio, Mularr) o eMule, salen en el menú **▾** de al lado; si no tienes NAS, el botón grande es el primero de ellos. Solo el NAS y la descarga remota la marcan como «Enviada», porque son los que confirman que han recibido los enlaces. Lo que aún no está en Hispashare se queda como «Todavía no está» y se vuelve a mirar cada media hora.
 
-**Sin abrir Hispashare:** UIspa busca las peticiones cada hora en segundo plano y pone en su icono un número verde con las que ya se pueden bajar; al pulsarlo se abre «🙋 Peticiones», ya buscado. Si alguna descarga ha fallado en el NAS, el icono enseña eso primero (en rojo). Se apaga en **Ajustes → 🙋 Seerr → Aviso en el icono**.
+**Sin abrir Hispashare:** con la [búsqueda en segundo plano](#búsqueda-en-segundo-plano), el icono de UIspa enseña cuántas peticiones se pueden bajar ya; al pulsarlo se abre «🙋 Peticiones», ya buscado.
 
 En Seerr no se cambia nada: cuando la descarga llega a tu servidor, Seerr marca la petición como disponible (y avisa a quien la pidió) y desaparece sola de la lista.
 
-El token es personal y se guarda solo en tu navegador. La API tiene un límite de consultas por hora, compartido con cualquier otro programa que use el mismo token (como [hispashare-torznab](https://github.com/ahhhv/hispashare-torznab)); UIspa hace como mucho una consulta por petición cada media hora y guarda las respuestas.
+El token es personal y se guarda solo en tu navegador.
+
+## Novedades de tus favoritos
+
+Las **series** que tienes en favoritos se vigilan solas: **⭐ Novedades**, en la barra de arriba, enseña los capítulos nuevos que hay en Hispashare y aún no tienes.
+
+- Cuentan la temporada del favorito y las siguientes (si marcaste la temporada 4, no salen la 1, la 2 ni la 3).
+- Solo los capítulos que no están en tu Plex, Jellyfin, Emby o Kodi ni has mandado ya, y solo en tu calidad preferida (si la tienes elegida en Apariencia).
+- Cada serie sale con la versión ya elegida y los capítulos que trae («4x08, 4x09 y 4x10»): **📥 Mandar al NAS** (o el destino del menú ▾), **📋 Copiar** o **Ahora no**, que la descarta hasta que salga algún capítulo más.
+- Las películas no avisan: una película que ya tienes no tiene capítulos nuevos.
+
+Hace falta el token de Hispashare (Ajustes → 🙋 Seerr). Con la búsqueda en segundo plano, el icono de UIspa suma las series con novedades y las peticiones listas; al pulsarlo se abre Novedades (o Peticiones, si solo hay de esas).
+
+## Búsqueda en segundo plano
+
+Peticiones y Novedades se buscan solas cada hora (o cada 3 o 6 horas, o nunca: **Ajustes → 🙋 Seerr → Búsqueda en segundo plano**), aunque no tengas Hispashare abierto, y el icono de UIspa enseña en verde cuánto hay para bajar. Si alguna descarga ha fallado en el NAS, el icono enseña eso primero, en rojo.
+
+Está pensada para gastar lo mínimo de la API de Hispashare, cuyo límite de consultas por hora compartes con cualquier otro programa que use tu token (como [hispashare-torznab](https://github.com/ahhhv/hispashare-torznab)):
+
+1. En cada pasada pide solo el **listado de lo último actualizado** en Hispashare (casi siempre una consulta).
+2. Consulta en detalle únicamente lo que coincide con tus peticiones o tus favoritos; lo demás se recalcula con lo ya guardado (qué tienes en el servidor, qué has mandado), sin preguntar.
+3. Si la API dice que quedan pocas consultas en esa hora, se salta la pasada.
+
+Nunca lee las páginas de la web: solo usa la API oficial con tu token. Con «Nunca», todo funciona igual, pero solo se busca al abrir Hispashare.
+
+## Envíos
+
+**🕘 Envíos**, en la barra de arriba, es el historial de lo que has mandado al NAS y a la descarga remota en los últimos 30 días: desde la ficha, Peticiones, Novedades o ¿Qué veo esta noche?, con la carpeta o el cliente de destino.
+
+- **Cómo va cada uno**, preguntándoselo a Download Station o a tu descarga remota (aMule, aMuTorrent, Rucio o Mularr): en cola, bajando (con el porcentaje), en pausa, terminado o con fallos. Lo que ya no está en su lista se busca en tu servidor multimedia: «📺 Ya en Plex».
+- **↻ Reintentar** lo que ha fallado, con la misma carpeta.
+- Filtros (En marcha, Con fallos, Terminado); mientras haya algo bajando, se actualiza solo.
+- **✕** quita un envío de la lista y **🗑 Vaciar**, todos (no se toca nada en el NAS ni en el cliente).
 
 ## Copia de seguridad
 
@@ -241,7 +273,8 @@ En los ajustes, pestaña **💾 Copia de seguridad**, puedes **exportar** toda l
 
 | Permiso | Para qué |
 |---|---|
-| Acceso a `hispashare.org` / `hispashare.com` | Aplicar el rediseño y añadir los botones |
+| Acceso a `hispashare.org` / `hispashare.com` | Aplicar el rediseño y añadir los botones (y, con tu token, la API de Hispashare) |
+| `alarms` | Comprobar los envíos al NAS y la búsqueda en segundo plano aunque cierres la pestaña |
 | `clipboardWrite` (y `offscreen` en Chrome) | Copiar enlaces al portapapeles, también desde atajos y menús |
 | `contextMenus` | Opciones del menú del botón derecho |
 | `storage` | Guardar la configuración, la apariencia y los favoritos (en tu navegador o sincronizados con tu cuenta, según elijas) |
@@ -249,19 +282,22 @@ En los ajustes, pestaña **💾 Copia de seguridad**, puedes **exportar** toda l
 | Acceso opcional a `api.themoviedb.org` | Solo si pones una clave de TMDB para los tráileres |
 | Acceso opcional a `www.omdbapi.com` | Solo si pones una clave de OMDb para las valoraciones |
 
+En Firefox (desde la 5.0, con Manifest V3) el acceso a Hispashare se puede quitar en los ajustes de complementos; si falta, los ajustes de UIspa lo avisan con un botón para volver a darlo.
+
 ## Estructura
 
 ```
-chrome/           Extensión para Chrome (Manifest V3)
-firefox/          Extensión para Firefox (Manifest V2, firmada por Mozilla)
-safari/           Extensión para Safari (experimental)
-build-safari.sh   Genera el proyecto de Xcode de la versión de Safari
-scripts/sync.sh   Copia el código común de chrome/ a firefox/ y safari/
-tests/            Pruebas con todos los servicios simulados
-updates.json      Aviso de actualizaciones para Firefox
+src/               Código de la extensión (lo único que se edita)
+scripts/build.js   Genera chrome/, firefox/ y safari/ a partir de src/
+chrome/            Extensión para Chrome (Manifest V3), generada
+firefox/           Extensión para Firefox (Manifest V3, firmada por Mozilla), generada
+safari/            Extensión para Safari (experimental), generada
+build-safari.sh    Genera el proyecto de Xcode de la versión de Safari
+tests/             Pruebas con todos los servicios simulados
+updates.json       Aviso de actualizaciones para Firefox
 ```
 
-Las tres versiones comparten el mismo código; solo cambian el manifiesto y el segundo plano:
+Las tres versiones salen del mismo código de `src/`; `scripts/build.js` les pone a cada una su manifiesto (a partir de `src/manifest.json`, donde está la versión) y lo suyo: en Chrome y Safari el segundo plano se carga con `sw.js`; en Firefox, desde el manifiesto; Chrome lleva además el documento offscreen para copiar al portapapeles.
 
 | Archivo | Función |
 |---|---|
@@ -269,7 +305,7 @@ Las tres versiones comparten el mismo código; solo cambian el manifiesto y el s
 | `theme-early.js`, `theme.js`, `theme.css` | Rediseño de la web: apariencia, scroll infinito, versiones plegables y temporadas |
 | `content.js`, `content.css` | Botones de copiar, eMule, descarga remota y NAS (también «los que faltan») y avisos |
 | `media.js` | Marcas de Plex, Jellyfin, Emby o Kodi en las fichas (y ▶ Ver en Kodi) |
-| `background.js` | Segundo plano: atajos y menús |
+| `background.js` | Segundo plano común: atajos, menús, botón de la barra y portapapeles |
 | `media-bg.js`, `plex-bg.js`, `jellyfin-bg.js`, `kodi-bg.js` | Consultas al servidor multimedia (`jellyfin-bg.js` sirve para Jellyfin y Emby) |
 | `synology-bg.js` | Envío de enlaces a Download Station y exploración de carpetas |
 | `amule-bg.js` | Envío de enlaces a la descarga remota (aMule, aMuTorrent, Rucio o Mularr) |
@@ -278,12 +314,14 @@ Las tres versiones comparten el mismo código; solo cambian el manifiesto y el s
 | `trailer.js`, `tmdb-bg.js` | Botón del tráiler en la ficha y conexión opcional con TMDB |
 | `ratings.js`, `omdb-bg.js` | Más valoraciones en la ficha (TMDB, Rotten Tomatoes, Metacritic, premios) y mapa de calor de capítulos (OMDb) |
 | `peticiones.js`, `seerr-bg.js`, `hispashare-bg.js` | «🙋 Peticiones»: lo pedido en Seerr, buscado en Hispashare y listo para mandar al NAS |
-| `peticiones-bg.js` | Peticiones en segundo plano: búsqueda cada hora y número en el icono |
-| `core.js` | Funciones comunes a la página y al segundo plano: calidad de cada versión y búsqueda de las peticiones |
+| `novedades.js` | «⭐ Novedades»: capítulos nuevos de las series favoritas |
+| `envios.js`, `envios-bg.js` | «🕘 Envíos»: historial de lo mandado y su estado en Download Station o la descarga remota |
+| `busqueda-bg.js` | Búsqueda en segundo plano de Peticiones y Novedades (listado de lo actualizado, cupo de la API) y número del icono |
+| `core.js` | Funciones comunes a la página y al segundo plano: calidad de cada versión, búsqueda de las peticiones y de las novedades |
 | `plex-search.js` | En las búsquedas, si ya lo tienes en tu servidor y en qué calidad |
 | `immersive.css`, `spotlight.js` | Diseño Inmersivo y su buscador tipo Spotlight |
 | `setup-bg.js` | Asistente al instalar, número del icono y qué está configurado (sin pasar las claves a la página) |
-| `offscreen.html`, `offscreen.js` | Solo Chrome: copia al portapapeles desde segundo plano |
+| `offscreen.html`, `offscreen.js`, `offscreen-bg.js` | Solo Chrome: copia al portapapeles desde el segundo plano |
 | `options.html`, `options.js`, `options.css` | Página de ajustes y asistente de configuración |
 
 ## Limitaciones
@@ -446,25 +484,25 @@ Para probar cambios sin empaquetar:
 - **Chrome:** `chrome://extensions` → **Modo de desarrollador** → **Cargar descomprimida** → carpeta `chrome/`. Tras cada cambio, pulsa ↻.
 - **Firefox:** `about:debugging` → **Este Firefox** → **Cargar complemento temporal** → archivo `firefox/manifest.json`. Se quita al cerrar Firefox.
 
-El código común (rediseño, botones y marcas) es idéntico en las tres carpetas. Trabaja en `chrome/` y cópialo a las otras dos con `scripts/sync.sh` (con `--check` solo comprueba que estén al día). Cada navegador conserva lo suyo: el manifiesto, `background.js`, los iconos y, en Chrome, `offscreen.*`.
+Todo se edita en `src/`. Después, `node scripts/build.js` genera las tres carpetas (con `--check` solo comprueba que estén al día con `src/`). Las carpetas generadas se suben al repositorio, así que instalar y publicar no cambian.
 
 - **Safari:** con Safari 26 o posterior puedes probar sin Xcode en **Ajustes → Desarrollador → Añadir extensión temporal** → carpeta `safari/`. Se quita al cerrar Safari.
 
 ### Pruebas
 
-En `tests/` hay pruebas de la extensión de Chrome con todos los servicios simulados (la web y la API de Hispashare, Seerr, Download Station, Plex y aMuTorrent; datos inventados): Peticiones, el contador del icono, los reintentos del NAS, las marcas de la ficha, los ajustes y la copia cifrada, los favoritos y las actualizaciones.
+En `tests/` hay pruebas de la extensión de Chrome con todos los servicios simulados (la web y la API de Hispashare, Seerr, Download Station, Plex y aMuTorrent; datos inventados): Peticiones, Novedades, Envíos, la búsqueda en segundo plano (consultas a la API y cupo), los reintentos del NAS, las marcas de la ficha, los ajustes y la copia cifrada, los favoritos y las actualizaciones.
 
 ```
 cd tests
 npm install
 npx playwright install chromium
 npm test            # las pruebas
-npm run check       # carpetas al día + lint de Firefox + pruebas
+npm run check       # carpetas al día con src/ + lint de Firefox + pruebas
 ```
 
 ### Publicar una versión nueva
 
-1. Sube el número de versión en `chrome/manifest.json`, `firefox/manifest.json` y `safari/manifest.json`, y pasa `npm run check` en `tests/`.
+1. Sube el número de versión en `src/manifest.json`, ejecuta `node scripts/build.js` y pasa `npm run check` en `tests/`.
 2. Empaqueta Firefox: comprime el **contenido** de `firefox/` (no la carpeta) en un `.xpi`. Súbelo a firmar en [addons.mozilla.org](https://addons.mozilla.org/developers/) → UIspa → **Upload a New Version**, y descarga el firmado.
 3. Empaqueta Chrome: comprime la carpeta `chrome/` renombrada a `UIspa` como `UIspa-chrome.zip`.
 4. Crea una Release con la etiqueta `X.Y.Z` (sin «v», por ejemplo `4.9.0`) y adjunta `UIspa-chrome.zip` y el firmado renombrado a `UIspa-firefox.xpi`.

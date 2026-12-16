@@ -58,7 +58,7 @@ const test = (name, fn) => tests.push({ name, fn });
 
 test('núcleo: capítulos, temporadas de las fichas y calidad', async (t) => {
   const ctx = { globalThis: {} }; ctx.globalThis = ctx;
-  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'chrome/core.js'), 'utf8'), ctx);
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'src/core.js'), 'utf8'), ctx);
   const C = ctx.__uispaCore;
   t.eq(JSON.stringify(C.parseEpisode('Serie 2x05-06.mkv')), '{"season":2,"episodes":[5,6]}', 'pack 2x05-06');
   t.eq(JSON.stringify(C.parseEpisode('Serie.S01E02E03.avi')), '{"season":1,"episodes":[2,3]}', 'pack S01E02E03');
@@ -97,25 +97,99 @@ test('Peticiones: lista, servidor multimedia, fichas por temporada y envíos', a
   await el.locator('.hcm-req-item', { hasText: 'Descarga remota' }).click();
   await until(async () => srv.amt.got.length >= 3, 8000);
   t.eq(srv.amt.got.length, 3, 'aMuTorrent recibe la temporada 3');
-  t.ok(/Enviada a la descarga remota/.test(await p.locator('.hcm-req-row', { hasText: 'Elsbeth' }).innerText()), 'marcada como enviada, con el destino');
+  const marked = await until(async () => /Enviada a la descarga remota/.test(await p.locator('.hcm-req-row', { hasText: 'Elsbeth' }).innerText()), 5000);
+  t.ok(marked, 'marcada como enviada, con el destino');
   t.eq(b.errors.length, 0, 'sin errores en la página: ' + b.errors.join(' · '));
   await b.ctx.close();
 });
 
-test('Peticiones en segundo plano: contador del icono', async (t) => {
+test('Búsqueda en segundo plano: contador del icono y cupo de la API', async (t) => {
   const b = await browser(); await b.set(ALL()); await sleep(800);
-  t.ok(await b.sw.evaluate(() => chrome.alarms.get('uispa-req')), 'búsqueda programada cada hora');
-  await b.sw.evaluate(() => globalThis.__uispaRequests.run());
-  t.eq(await b.sw.evaluate(() => chrome.action.getBadgeText({})), '4', 'cuatro listas para bajar');
+  t.eq((await b.sw.evaluate(() => chrome.alarms.get('uispa-scan')))?.periodInMinutes, 60, 'programada cada hora');
+  const calls = async () => { const n = hsapi.calls.length; await b.sw.evaluate(() => globalThis.__uispaScan.run()); return hsapi.calls.slice(n); };
+  const first = await calls();
+  t.eq(await b.sw.evaluate(() => chrome.action.getBadgeText({})), '4', 'primera pasada: cuatro listas para bajar');
+  t.ok(first.every((c) => c.startsWith('/titles/imdb/')), 'primera pasada: una consulta por petición');
+  const quiet = await calls();
+  t.eq(quiet.join(' '), '/titles', 'sin novedades: solo el listado de lo actualizado');
+  hsapi.touch('tt27004001', hsapi.rel('WEB-DL 720p', 'mkv', 'H.264', 'AAC', ['Elsbeth.3x04.Cuatro.mkv']));
+  const one = await calls();
+  t.eq(one.join(' '), '/titles /titles/imdb/tt27004001', 'algo publicado: el listado y solo ese título');
+  t.eq(await b.sw.evaluate(() => chrome.action.getBadgeText({})), '4', 'el icono sigue al día');
+  hsapi.quota.remaining = 5; await calls();   // la API dice que quedan pocas
+  t.eq((await calls()).length, 0, 'con poco cupo se salta la pasada');
+  hsapi.quota.remaining = 190;
   const before = hsapi.calls.length;
   const p = await b.page('https://www.hispashare.org/#peticiones'); await sleep(2500);
-  t.eq(await p.locator('.hcm-req-found').count(), 4, 'la página las tiene ya');
-  t.eq(hsapi.calls.length - before, 0, 'sin consultas nuevas a la API');
+  t.eq(await p.locator('.hcm-req-found').count(), 4, 'la página ya lo tiene buscado');
+  t.eq(hsapi.calls.length - before, 0, 'sin consultas nuevas a la API al abrirla');
   await b.sw.evaluate(() => globalThis.__uispaBadge.set('ds', { n: 2, color: '#d93025', title: 'fallos' }));
   t.eq(await b.sw.evaluate(() => chrome.action.getBadgeText({})), '2', 'los fallos del NAS mandan');
-  await b.set({ reqBadgeOff: true }); await sleep(800);
   await b.sw.evaluate(() => globalThis.__uispaBadge.set('ds', null));
-  t.eq(await b.sw.evaluate(() => chrome.action.getBadgeText({})), '', 'apagado en los ajustes');
+  await b.set({ scanEvery: 0 }); await sleep(800);
+  t.ok(!(await b.sw.evaluate(() => chrome.alarms.get('uispa-scan'))), 'apagada en los ajustes');
+  await b.ctx.close();
+});
+
+test('Envíos: historial con el estado del NAS y de la descarga remota', async (t) => {
+  const b = await browser(); await b.set(ALL());
+  srv.ds.state.tasks.length = 0;
+  const L = (name, h) => `ed2k://|file|${name}|1000000|${h.repeat(32)}|/`;
+  await b.sw.evaluate(async ([a, c, d]) => {
+    await globalThis.__uispaSynology.add([a, c], 'video/Series/The Bear', null, { from: 'novedades', title: 'The Bear', info: { title: 'The Bear', type: 'show' } });
+    await globalThis.__uispaSynology.add([d], '', null, { from: 'ficha', title: 'Otra' });
+  }, [L('The Bear 4x08.mkv', 'C'), L('The Bear 4x09 SIEMPRE.mkv', 'D'), L('Breaking Bad 1x01.mkv', 'E')]);
+  await b.sw.evaluate(() => globalThis.__uispaAmule.add(['ed2k://|file|Elsbeth.3x01.mkv|1000|' + 'F'.repeat(32) + '|/'], undefined, { from: 'peticiones', title: 'Elsbeth', by: 'Ana' }));
+  const p = await b.page('https://www.hispashare.org/#envios');
+  await until(async () => (await p.locator('.hcm-snd-row').count()) === 3);
+  const all = await p.locator('.hcm-snd-row').allInnerTexts();
+  t.eq(all.length, 3, 'tres envíos');
+  const rows = [all.find((r) => /Elsbeth/.test(r)) || '', all.find((r) => /The Bear/.test(r)) || '', all.find((r) => /Otra/.test(r)) || ''];
+  t.ok(/Elsbeth[\s\S]*aMuTorrent[\s\S]*desde Peticiones \(pedida por Ana\)/.test(rows[0]), 'descarga remota: destino y origen');
+  t.ok(/Bajando · 20 %/.test(rows[0]), 'descarga remota: progreso desde aMuTorrent (' + rows[0].replace(/\s+/g, ' ') + ')');
+  t.ok(/The Bear[\s\S]*2 capítulos \(4x08–4x09\)[\s\S]*video\/Series\/The Bear · desde Novedades[\s\S]*1 de 2/.test(rows[1]), 'NAS: capítulos, carpeta, origen y fallo (' + rows[1].replace(/\s+/g, ' ') + ')');
+  t.ok(/Bajando · 43 %/.test(rows[2]), 'NAS: progreso');
+  await p.locator('.hcm-snd-tab', { hasText: 'Con fallos' }).click();
+  t.eq(await p.locator('.hcm-snd-row').count(), 1, 'filtro «Con fallos»');
+  const before = srv.ds.state.log.length;
+  await p.locator('.hcm-snd-row button', { hasText: 'Reintentar' }).click();
+  await until(async () => srv.ds.state.log.slice(before).some((l) => /^crear The Bear 4x09/.test(l)), 6000);
+  t.ok(srv.ds.state.log.slice(before).some((l) => /^crear The Bear 4x09/.test(l)), 'reintentar reenvía el que falló');
+  t.eq(b.errors.length, 0, 'sin errores en la página: ' + b.errors.join(' · '));
+  await b.ctx.close();
+});
+
+test('Novedades: capítulos nuevos de las series favoritas', async (t) => {
+  const b = await browser();
+  await b.set({ qualityPref: { res: ['1080'] }, plexUrl: S.url(srv.plex), plexToken: S.PLEX_TOKEN, dsUrl: S.url(srv.ds), dsUser: 'u', dsPass: 'x', hsToken: hsapi.TOKEN });
+  await b.sw.evaluate(() => chrome.storage.sync.set({
+    'fav:900': { id: '900', type: 'series', title: 'Breaking Bad', tag: 'Temporada 1', imdb: 'tt0903747', url: '/?view=title&id=900' },
+    'fav:910': { id: '910', type: 'series', title: 'Elsbeth', tag: 'Temporadas 1-2-3', url: '/?view=title&id=910' },   // de antes: sin IMDb
+    'fav:901': { id: '901', type: 'movie', title: 'Matrix', url: '/?view=title&id=901' } }));
+  await sleep(1500);
+  await b.sw.evaluate(() => globalThis.__uispaScan.run());
+  const nov = await b.sw.evaluate(async () => (await chrome.storage.local.get('novFound')).novFound);
+  t.eq(Object.keys(nov).sort().join(','), '900,910', 'solo las series favoritas');
+  t.eq((nov['900'].eps || []).join(','), '1x3', 'Breaking Bad: solo lo que falta en Plex y en tu calidad');
+  t.eq(nov['910'].imdb, 'tt27004001', 'Elsbeth: su IMDb, buscado por el título');
+  t.eq(await b.sw.evaluate(() => chrome.action.getBadgeText({})), '2', 'icono: dos series con novedades');
+  const p = await b.page('https://www.hispashare.org/#novedades');
+  await until(async () => (await p.locator('.hcm-req-found').count()) === 2);
+  t.eq((await p.locator('.hcm-nov-btn').innerText()).replace(/\s+/g, ''), '⭐Novedades2', 'botón de arriba con el contador');
+  const bb = p.locator('.hcm-req-row', { hasText: 'Breaking Bad' });
+  t.ok(/1 capítulo nuevo[\s\S]*1x03/.test(await bb.innerText()), 'fila de Breaking Bad');
+  await bb.locator('.hcm-req-main').first().click(); await p.locator('.hc-nas-ok').click();
+  await until(async () => (await b.sw.evaluate(() => chrome.action.getBadgeText({}))) === '1', 6000);
+  t.eq(await b.sw.evaluate(() => chrome.action.getBadgeText({})), '1', 'tras mandarlo, deja de contar');
+  await p.locator('.hcm-req-row', { hasText: 'Elsbeth' }).locator('.hcm-nov-later').click();
+  await until(async () => (await b.sw.evaluate(() => chrome.action.getBadgeText({}))) === '', 4000);
+  t.eq(await b.sw.evaluate(() => chrome.action.getBadgeText({})), '', '«Ahora no» la descarta');
+  hsapi.touch('tt27004001', hsapi.rel('WEB-DL 1080p', 'mkv', 'H.264', 'AAC', ['Elsbeth.3x05.Cinco.mkv']));
+  const n = hsapi.calls.length;
+  await b.sw.evaluate(() => globalThis.__uispaScan.run());
+  t.eq(hsapi.calls.slice(n).join(' '), '/titles /titles/imdb/tt27004001', 'al publicarse algo: el listado y solo esa serie');
+  t.eq(await b.sw.evaluate(() => chrome.action.getBadgeText({})), '1', 'con un capítulo más, vuelve a avisar');
+  t.eq(b.errors.length, 0, 'sin errores en la página: ' + b.errors.join(' · '));
   await b.ctx.close();
 });
 
@@ -193,7 +267,7 @@ test('Actualizaciones: ni pantalla en negro ni botones muertos', async (t) => {
   const p = await b.page('https://www.hispashare.org/?view=title&id=902'); await sleep(2000);
   // Firefox vuelve a meter la extensión sobre la página ya montada
   let navs = 0; p.on('framenavigated', (f) => { if (f === p.mainFrame()) navs++; });
-  await p.evaluate((code) => { document.documentElement.dataset.uispaOwner = 'uispa'; new Function(code)(); }, fs.readFileSync(path.join(ROOT, 'chrome/theme-early.js'), 'utf8'));
+  await p.evaluate((code) => { document.documentElement.dataset.uispaOwner = 'uispa'; new Function(code)(); }, fs.readFileSync(path.join(ROOT, 'src/theme-early.js'), 'utf8'));
   await sleep(2500);
   t.eq(navs, 1, 'Firefox: la pestaña se recarga');
   t.ok(await p.evaluate(() => getComputedStyle(document.getElementById('hcm-root')).visibility === 'visible'), 'Firefox: y se ve');

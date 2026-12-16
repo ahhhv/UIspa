@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>UIspa · Ajustes</title>
+<link rel="stylesheet" href="options.css">
+</head>
+<body>
+<main>
+  <h1 id="title"><span>UI</span>spa · Ajustes</h1>
+
+  <div id="wizStart" class="wiz-start">
+    <span>¿Primera vez o te lías con los ajustes?</span>
+    <button id="wizOpen" type="button">Asistente de configuración</button>
+  </div>
+
+  <!-- Ajustes: pestañas (se rellenan desde options.js) -->
+  <div id="sitePerm" class="perm-warn" hidden>
+    <b>UIspa no tiene permiso para entrar en Hispashare.</b> Sin él no se ve el rediseño ni los botones. Seguramente se quitó en los ajustes de complementos del navegador.
+    <button id="sitePermBtn" type="button">🔓 Dar permiso</button>
+  </div>
+  <nav id="nav" class="nav" aria-label="Secciones de los ajustes"></nav>
+  <div id="subnav" class="subnav" role="tablist" aria-label="Dónde descargas" hidden></div>
+
+  <!-- Asistente: muestra las secciones de una en una -->
+  <div id="wizBar" class="wiz-bar" hidden>
+    <ol id="wizSteps" class="wiz-steps"></ol>
+    <p id="wizIntro" class="wiz-intro"></p>
+  </div>
+
+  <section id="sec-welcome" class="wiz-only">
+    <h2>Bienvenido a UIspa 👋</h2>
+    <p>UIspa rediseña Hispashare y te deja copiar los enlaces ed2k con un clic. Además puede:</p>
+    <ul>
+      <li>decirte qué capítulos o películas ya tienes en <b>Plex</b> o <b>Jellyfin</b>,</li>
+      <li>mandar descargas a tu <b>NAS Synology</b> (Download Station) o a una <b>descarga remota</b> (aMule en Docker, NAS u otro ordenador, aMuTorrent, Rucio o Mularr),</li>
+      <li>guardar tus <b>favoritos</b> y avisarte de sus novedades.</li>
+    </ul>
+    <p class="muted">Todo es opcional: en cada paso puedes pulsar <b>Omitir</b>. Puedes volver a abrir este asistente cuando quieras desde los ajustes.</p>
+  </section>
+
+  <section id="sec-look">
+    <h2>Apariencia</h2>
+    <p class="muted">También puedes cambiarlo en Hispashare desde el botón ◐ de la barra superior.</p>
+    <div class="cols">
+      <div>
+        <label for="lookTheme">Tema</label>
+        <select id="lookTheme">
+          <option value="dark">Oscuro</option>
+          <option value="light">Claro</option>
+          <option value="auto">Automático (como el sistema)</option>
+        </select>
+      </div>
+      <div>
+        <label for="lookLayout">Diseño de los listados</label>
+        <select id="lookLayout">
+          <option value="grid">Rejilla de carátulas</option>
+          <option value="streaming">Streaming (destacado y filas por tipo)</option>
+          <option value="list">Lista compacta</option>
+          <option value="magazine">Revista (con sinopsis)</option>
+          <option value="immersive">Inmersivo (carrusel y filas, solo ordenador)</option>
+        </select>
+      </div>
+      <div>
+        <label for="lookSize">Tamaño de carátulas</label>
+        <select id="lookSize">
+          <option value="s">Pequeñas</option>
+          <option value="m">Medianas</option>
+          <option value="l">Grandes</option>
+        </select>
+      </div>
+      <div>
+        <label for="lookTitleSize">Título y contenido</label>
+        <select id="lookTitleSize">
+          <option value="s">Pequeño</option>
+          <option value="m">Mediano</option>
+          <option value="l">Grande</option>
+        </select>
+      </div>
+    </div>
+    <label class="check"><input id="lookInfinite" type="checkbox"> Cargar más títulos al llegar al final de la página (scroll infinito)</label>
+    <div id="lookStatus" role="status" class="muted small"></div>
+
+    <h3>Calidad preferida</h3>
+    <p class="muted small">En la ficha se resaltan las versiones que encajan con lo que marques. Una versión encaja si cumple todas las categorías en las que hayas marcado algo; si no marcas nada en una categoría, ahí vale cualquiera.</p>
+    <div class="row">
+      <div style="flex:1">
+        <label for="qprefPreset">Preset</label>
+        <select id="qprefPreset"></select>
+      </div>
+      <button type="button" id="qprefClear" class="ghost" style="align-self:flex-end">Quitar</button>
+    </div>
+    <p id="qprefWhy" class="muted small"></p>
+    <div class="qpref" id="qpref">
+      <fieldset><legend>Resolución</legend>
+        <label class="check"><input type="checkbox" data-q="res" value="2160"> 2160p (4K)</label>
+        <label class="check"><input type="checkbox" data-q="res" value="1080"> 1080p</label>
+        <label class="check"><input type="checkbox" data-q="res" value="720"> 720p</label>
+        <label class="check"><input type="checkbox" data-q="res" value="sd"> SD</label>
+      </fieldset>
+      <fieldset><legend>Origen</legend>
+        <label class="check"><input type="checkbox" data-q="src" value="webdl"> WEB-DL</label>
+        <label class="check"><input type="checkbox" data-q="src" value="webrip"> WEBRip</label>
+        <label class="check"><input type="checkbox" data-q="src" value="bdrip"> BDRip / BluRay</label>
+        <label class="check"><input type="checkbox" data-q="src" value="remux"> Remux</label>
+        <label class="check"><input type="checkbox" data-q="src" value="hdtv"> HDTV</label>
+        <label class="check"><input type="checkbox" data-q="src" value="dvdrip"> DVDRip</label>
+        <label class="check"><input type="checkbox" data-q="src" value="upscale"> Reescalado (IA)</label>
+      </fieldset>
+      <fieldset><legend>Códec</legend>
+        <label class="check"><input type="checkbox" data-q="codec" value="x264"> x264 (H.264)</label>
+        <label class="check"><input type="checkbox" data-q="codec" value="x265"> x265 (HEVC)</label>
+        <label class="check"><input type="checkbox" data-q="codec" value="av1"> AV1</label>
+        <label class="check"><input type="checkbox" data-q="codec" value="xvid"> XviD / DivX</label>
+      </fieldset>
+    </div>
+  </section>
+
+  <section id="sec-media">
+    <h2>Servidor multimedia</h2>
+    <p class="muted">Si lo configuras, cada ficha de Hispashare te dirá qué episodios o películas ya tienes, y en qué versión. Puedes conectar Plex, Jellyfin, Emby, Kodi o varios a la vez. Es opcional: sin configurarlo, la extensión funciona igual.</p>
+
+    <div class="tabs" role="radiogroup" aria-label="Servidor que estás configurando">
+      <label class="tab"><input type="radio" name="server" value="plex" checked> Plex <span class="dot" data-dot="plex" title="Sin configurar"></span></label>
+      <label class="tab"><input type="radio" name="server" value="jellyfin"> Jellyfin <span class="dot" data-dot="jellyfin" title="Sin configurar"></span></label>
+      <label class="tab"><input type="radio" name="server" value="emby"> Emby <span class="dot" data-dot="emby" title="Sin configurar"></span></label>
+      <label class="tab"><input type="radio" name="server" value="kodi"> Kodi <span class="dot" data-dot="kodi" title="Sin configurar"></span></label>
+    </div>
+
+    <label for="url">Dirección del servidor</label>
+    <input id="url" type="url" autocomplete="off" spellcheck="false">
+
+    <div id="userBox" hidden>
+      <label for="user">Usuario</label>
+      <input id="user" type="text" placeholder="kodi" autocomplete="off" spellcheck="false">
+    </div>
+
+    <label for="token" id="tokenLabel">Token de Plex</label>
+    <div class="row">
+      <input id="token" type="password" autocomplete="off" spellcheck="false">
+      <button id="show" type="button" class="ghost" title="Mostrar u ocultar">👁</button>
+    </div>
+
+    <div class="actions">
+      <button id="test" type="button" class="ghost">Probar conexión</button>
+      <button id="save" type="button">Guardar</button>
+      <button id="clear" type="button" class="ghost danger">Desconectar</button>
+    </div>
+    <div id="status" role="status"></div>
+
+    <details data-for="plex">
+      <summary>¿Dónde encuentro la dirección y el token de Plex?</summary>
+      <ol>
+        <li><b>Dirección:</b> la IP del ordenador o NAS donde corre Plex con el puerto <code>32400</code>, por ejemplo <code>http://192.168.1.50:32400</code>.</li>
+        <li><b>Token:</b> abre Plex en el navegador, entra en cualquier película o episodio, pulsa <b>⋯ → Obtener información → Ver XML</b>. En la dirección de la página que se abre, copia lo que va después de <code>X-Plex-Token=</code>.</li>
+      </ol>
+    </details>
+    <details data-for="jellyfin" hidden>
+      <summary>¿Dónde encuentro la dirección y la clave de Jellyfin?</summary>
+      <ol>
+        <li><b>Dirección:</b> la misma con la que abres Jellyfin en el navegador, normalmente con el puerto <code>8096</code>, por ejemplo <code>http://192.168.1.50:8096</code>.</li>
+        <li><b>Clave de API:</b> en Jellyfin entra con una cuenta de administrador y ve a <b>Panel de control → Claves de API</b> (en algunas versiones, <b>Avanzado → Claves de API</b>). Pulsa <b>+</b>, ponle de nombre «UIspa» y copia la clave que se crea.</li>
+      </ol>
+    </details>
+    <details data-for="emby" hidden>
+      <summary>¿Dónde encuentro la dirección y la clave de Emby?</summary>
+      <ol>
+        <li><b>Dirección:</b> la misma con la que abres Emby en el navegador, normalmente con el puerto <code>8096</code>, por ejemplo <code>http://192.168.1.50:8096</code> (sin el <code>/web/index.html</code> del final).</li>
+        <li><b>Clave de API:</b> en Emby entra con una cuenta de administrador y ve a <b>Ajustes (rueda) → Avanzado → Claves de API</b>. Pulsa <b>Nueva clave de API</b>, ponle de nombre «UIspa» y copia la clave que se crea.</li>
+      </ol>
+    </details>
+    <details data-for="kodi" hidden>
+      <summary>¿Cómo preparo Kodi?</summary>
+      <ol>
+        <li>En Kodi ve a <b>Ajustes → Servicios → Control</b> y activa <b>Permitir control remoto vía HTTP</b>. Ahí mismo están el <b>Puerto</b> (normalmente <code>8080</code>), el <b>Usuario</b> (normalmente <code>kodi</code>) y la <b>Contraseña</b>: escríbelos aquí.</li>
+        <li><b>Dirección:</b> la IP del aparato donde está Kodi con ese puerto, por ejemplo <code>http://192.168.1.60:8080</code>. La IP sale en Kodi en <b>Ajustes → Información del sistema</b>.</li>
+        <li>Kodi tiene que estar encendido para que UIspa lo consulte. Si lo usas en varios aparatos y no comparten la biblioteca (con MySQL), conecta el que la tenga más completa.</li>
+        <li>Con Kodi, en la ficha de lo que ya tienes sale <b>▶ Ver en Kodi</b> (y ▶ en cada episodio) para ponerlo a reproducir en ese aparato.</li>
+      </ol>
+      <p class="muted small">Kodi aún no se ha probado con la biblioteca de un usuario real: si algo no va, avisa.</p>
+    </details>
+    <p class="muted small">Las credenciales se guardan solo en este navegador y únicamente se envían a tu servidor, nunca a Hispashare ni a ningún otro sitio. Dan acceso a tu servidor: no las compartas.</p>
+  </section>
+
+  <section id="sec-local">
+    <h2>eMule o aMule en este ordenador</h2>
+    <p class="muted">Los botones ▶ de cada ficha abren los enlaces en el programa que tu sistema tenga asociado a los enlaces ed2k: eMule, o aMule si lo has registrado como tal en sus preferencias (en Mac es imprescindible). Se mandan todos de un clic, también en Chrome, Brave o Edge.</p>
+    <label class="check"><input id="emuleBtns" type="checkbox" checked> Mostrar los botones ▶ eMule / aMule en las fichas</label>
+    <div id="localStatus" role="status" class="muted small"></div>
+    <p class="muted small">¿Tu programa de descargas está en otro equipo, en Docker o es Rucio? Configúralo en <a href="#descargas/remota" data-go="descargas/remota">Descarga remota</a>.</p>
+  </section>
+
+  <section id="sec-nas">
+    <h2>Descargas en el NAS (Synology)</h2>
+    <p class="muted">Si lo configuras, junto a cada botón de copiar aparecerá 📥 para mandar los enlaces directamente a Download Station, eligiendo la carpeta en cada envío. Necesitas DSM 7 con las descargas eMule activadas en Download Station.</p>
+
+    <label for="dsUrl">Dirección del NAS</label>
+    <input id="dsUrl" type="url" placeholder="http://192.168.1.10:5000" autocomplete="off" spellcheck="false">
+
+    <div class="cols">
+      <div>
+        <label for="dsUser">Usuario</label>
+        <input id="dsUser" type="text" autocomplete="off" spellcheck="false">
+      </div>
+      <div>
+        <label for="dsPass">Contraseña</label>
+        <input id="dsPass" type="password" autocomplete="new-password">
+      </div>
+    </div>
+
+    <label for="dsDest">Carpeta por defecto <span class="opt">(opcional)</span></label>
+    <input id="dsDest" type="text" placeholder="docker/data" autocomplete="off" spellcheck="false">
+    <p class="muted small">Ruta dentro del NAS empezando por la carpeta compartida. Al pulsar 📥 podrás explorar las carpetas del NAS y elegir otra para cada envío; si la dejas vacía, se usa la carpeta predeterminada de Download Station.</p>
+
+    <div class="actions">
+      <button id="dsTest" type="button" class="ghost">Probar conexión</button>
+      <button id="dsSave" type="button">Guardar</button>
+      <button id="dsClear" type="button" class="ghost danger">Desconectar</button>
+    </div>
+    <div id="dsStatus" role="status"></div>
+
+    <label for="dsRecentMax">Carpetas recientes que se ofrecen al enviar</label>
+    <input id="dsRecentMax" type="number" min="0" max="20" step="1" value="6" style="max-width:90px">
+    <p class="muted small">Las últimas carpetas usadas salen como atajos en el recuadro del NAS. Pon 0 para no mostrar ninguna.</p>
+
+    <h3>Carpetas de tu servidor multimedia</h3>
+    <p class="muted small">Si tienes Plex, Jellyfin, Emby o Kodi conectado, al enviar algo que ya está en tu biblioteca el recuadro se abre en su carpeta. Lo que aún no tienes se abre en la biblioteca que elijas aquí; para una serie nueva se propone además una carpeta con su nombre (te pregunta antes de crearla).</p>
+    <div class="cols">
+      <div>
+        <label for="nasLibShow">Biblioteca para series nuevas</label>
+        <select id="nasLibShow"><option value="">Cargando…</option></select>
+      </div>
+      <div>
+        <label for="nasLibMovie">Biblioteca para películas nuevas</label>
+        <select id="nasLibMovie"><option value="">Cargando…</option></select>
+      </div>
+    </div>
+    <p id="nasLibNote" class="muted small"></p>
+    <p class="muted small">Si el servidor va en Docker y ve las rutas de otra forma, UIspa intenta averiguar la equivalencia solo; si no lo consigue, escríbela aquí, una por línea.</p>
+    <label for="pathMap">Equivalencias de rutas <span class="opt">(opcional)</span></label>
+    <textarea id="pathMap" rows="3" spellcheck="false" placeholder="/tv = medialibrary/tv&#10;/movies = medialibrary/movies"></textarea>
+    <p id="pathMapAuto" class="muted small"></p>
+
+    <h3>Carpetas por serie</h3>
+    <p class="muted small">Al enviar al NAS desde una ficha, si marcas «Recordar esta carpeta», se guarda para esa serie (también para sus otras temporadas) y la próxima vez se abre directamente ahí.</p>
+    <ul id="nasSeriesList" class="fav-list"></ul>
+
+    <details>
+      <summary>¿Cómo lo preparo en el NAS?</summary>
+      <ol>
+        <li>Crea en DSM un usuario solo para esto (<b>Panel de control → Usuario y grupo</b>). En permisos de aplicaciones deja <b>Permitir</b> en Download Station y File Station (esta última, para poder explorar carpetas) y <b>Denegar</b> en el resto. No le actives la verificación en dos pasos.</li>
+        <li>Dale <b>lectura/escritura</b> solo en las carpetas compartidas donde quieras guardar las descargas: serán las únicas que verá al explorar.</li>
+        <li>En Download Station, con tu administrador: <b>⚙ Configuración → General → Habilitar descargas eMule</b>.</li>
+        <li><b>Importante:</b> inicia sesión en DSM una vez con el usuario que has creado, abre Download Station y elige una carpeta de destino por defecto. Si no lo haces, las descargas pueden quedarse en «Finalizando» o dar error.</li>
+        <li><b>Dirección:</b> en tu red local, <code>http://IP-del-NAS:5000</code>. Con HTTPS (puerto 5001) solo funciona si el NAS tiene un certificado válido; el autofirmado de fábrica lo rechaza el navegador.</li>
+      </ol>
+    </details>
+  </section>
+
+
+  <section id="sec-amule">
+    <h2>Descarga remota (aMule, aMuTorrent, Rucio o Mularr)</h2>
+    <p class="muted">Para un programa de descargas que UIspa no puede abrir directamente: aMule en Docker, en un NAS o en otro equipo de casa, aMuTorrent, Rucio o Mularr. Si lo configuras, en cada versión aparece la fila 🐳 <b>Descarga remota</b> para mandarle los enlaces, todos de un clic. Si usas eMule o aMule en este mismo ordenador no hace falta: usa los botones ▶ eMule / aMule.</p>
+
+    <label>Conectar con</label>
+    <div class="choice" role="radiogroup" aria-label="Cómo conectar con aMule">
+      <label class="choice-opt"><input type="radio" name="amType" value="amuleapi" checked>
+        <span><b>aMule 3.1 o posterior</b><small>Directamente, por su interfaz web nueva (amuleapi). En Docker, la imagen ngosang/amule actualizada.</small></span></label>
+      <label class="choice-opt"><input type="radio" name="amType" value="amutorrent">
+        <span><b>aMuTorrent</b><small>Si gestionas aMule con aMuTorrent. Sirve también con versiones antiguas de aMule.</small></span></label>
+      <label class="choice-opt"><input type="radio" name="amType" value="rucio">
+        <span><b>Rucio</b><small>Cliente P2P con acceso a la red Kad de eMule, en este ordenador o en otro. Por su API (puerto 3003).</small></span></label>
+      <label class="choice-opt"><input type="radio" name="amType" value="mularr">
+        <span><b>Mularr</b><small>Si gestionas aMule con Mularr (interfaz web con Sonarr/Radarr). Por su API (puerto 8940), con su clave de API.</small></span></label>
+    </div>
+
+    <label for="amUrl">Dirección</label>
+    <input id="amUrl" type="url" placeholder="http://192.168.1.10:4711" autocomplete="off" spellcheck="false">
+    <div class="cols">
+      <div id="amUserBox" hidden>
+        <label for="amUser">Usuario del proxy <span class="opt">(opcional)</span></label>
+        <input id="amUser" type="text" autocomplete="off" spellcheck="false">
+      </div>
+      <div>
+        <label for="amPass" id="amPassLabel">Contraseña</label>
+        <input id="amPass" type="password" autocomplete="new-password">
+      </div>
+    </div>
+
+    <label for="amCat">Categoría <span class="opt">(opcional)</span></label>
+    <select id="amCat"><option value="">Por defecto</option></select>
+    <p class="muted small">Las categorías se cargan al probar la conexión.</p>
+
+    <div class="actions">
+      <button id="amTest" type="button" class="ghost">Probar conexión</button>
+      <button id="amSave" type="button">Guardar</button>
+      <button id="amClear" type="button" class="ghost danger">Desconectar</button>
+    </div>
+    <div id="amStatus" role="status"></div>
+
+    <details>
+      <summary>¿Cómo lo preparo?</summary>
+      <p class="muted small"><b>aMule 3.1 o posterior</b></p>
+      <ol>
+        <li><b>Docker (ngosang/amule):</b> pon una contraseña con la variable <code>WEBUI_PWD</code> y publica el puerto <code>4711</code>. Es la misma con la que entras en su interfaz web.</li>
+        <li><b>aMule normal en otro ordenador:</b> en <b>Preferencias → Controles remotos</b>, marca <b>«Run amuleapi (REST API) on startup»</b> y pon la interfaz de escucha (para usarlo desde otro equipo, no <code>127.0.0.1</code>), el puerto HTTP y la contraseña de administrador. Su puerto por defecto es el <code>4713</code>.</li>
+        <li>Usa la contraseña de administrador: la de invitado solo permite mirar. Con aMule 2.3.x (interfaz web «amuleweb») no funciona: actualízalo o usa aMuTorrent.</li>
+      </ol>
+      <p class="muted small"><b>aMuTorrent</b></p>
+      <ol>
+        <li><b>Dirección:</b> la de aMuTorrent, por defecto <code>http://IP-de-la-máquina:4000</code>.</li>
+        <li><b>Clave de API:</b> si tienes la identificación activada, en aMuTorrent ve a <b>Ajustes → Gestión de usuarios</b> y copia la clave de API de tu usuario (necesita permiso para añadir descargas). Si no tiene identificación, déjala vacía.</li>
+      </ol>
+      <p class="muted small"><b>Rucio</b></p>
+      <ol>
+        <li><b>Dirección:</b> la de su panel web, por defecto <code>http://127.0.0.1:3003</code> si está en este ordenador. Desde otro equipo o en Docker, su API tiene que escuchar en la red: <code>RUCIOD_API_LISTEN=0.0.0.0:3003</code>.</li>
+        <li>Rucio no tiene contraseña propia. Si lo has puesto detrás de un proxy con usuario y contraseña (lo recomendable si lo abres a la red), escríbelos; si no, déjalos vacíos.</li>
+        <li>Para los enlaces ed2k hace falta su conexión a la red Kad de eMule (viene en las versiones publicadas).</li>
+      </ol>
+      <p class="muted small"><b>Mularr</b></p>
+      <ol>
+        <li><b>Dirección:</b> la de Mularr, por defecto <code>http://IP-de-la-máquina:8940</code>.</li>
+        <li><b>Clave de API:</b> la variable <code>API_KEY</code> de su configuración (docker-compose o <code>.env</code>). Si no la tienes, añádela y reinicia Mularr.</li>
+        <li>Mularr da por bueno cualquier enlace aunque aMule lo rechace; UIspa comprueba después en su lista de descargas que ha entrado de verdad.</li>
+      </ol>
+    </details>
+    <p class="muted small">La contraseña o clave se guarda solo en este navegador y únicamente se envía a esa dirección.</p>
+  </section>
+
+  <section id="sec-favs">
+    <h2>Favoritos</h2>
+    <p class="muted">Marca películas y series con ☆ en su ficha o en las carátulas de la portada; aparecen arriba del todo en la portada.</p>
+    <label>¿Dónde se guardan?</label>
+    <div class="choice" role="radiogroup" aria-label="Dónde se guardan los favoritos">
+      <label class="choice-opt"><input type="radio" name="favArea" value="sync" checked>
+        <span><b>En mi cuenta del navegador</b><small>Se sincronizan con tu cuenta de Firefox o de Google y los ves en todos tus ordenadores.</small></span></label>
+      <label class="choice-opt"><input type="radio" name="favArea" value="local">
+        <span><b>Solo en este navegador</b><small>No salen de este ordenador. Si cambias de navegador, puedes llevártelos con Exportar e Importar.</small></span></label>
+    </div>
+    <label class="check"><input id="favCheck" type="checkbox" checked> Avisar de versiones o capítulos nuevos en mis favoritos (se comprueba una vez al día al abrir la portada)</label>
+    <ul id="favList" class="fav-list"></ul>
+    <div class="actions">
+      <button id="favExport" type="button" class="ghost">Exportar</button>
+      <button id="favImport" type="button" class="ghost">Importar…</button>
+      <input id="favFile" type="file" accept="application/json,.json" hidden>
+      <button id="favClear" type="button" class="ghost danger">Borrar todos</button>
+    </div>
+    <div id="favStatus" role="status"></div>
+  </section>
+
+  <section id="sec-discover">
+    <h2>¿Qué veo esta noche?</h2>
+    <p class="muted">«🎲 ¿Qué veo esta noche?», en la barra de Hispashare, te propone películas una a una según lo que tienes y has visto en Plex, Jellyfin, Emby o Kodi.</p>
+    <label for="discoverAlways">Al pulsar ♥ «Lo quiero»</label>
+    <select id="discoverAlways">
+      <option value="">Preguntar cada vez</option>
+      <option value="now">Descargar ahora (eligiendo la calidad)</option>
+      <option value="later">Guardar en «Para luego»</option>
+      <option value="open">Abrir la ficha</option>
+    </select>
+
+    <h3>📋 Para luego</h3>
+    <ul id="laterList" class="fav-list"></ul>
+
+    <h3>✕ Descartadas</h3>
+    <p class="muted small">Las que pasaste con ←. No vuelven a salir en «¿Qué veo esta noche?» salvo que las recuperes.</p>
+    <ul id="nopeList" class="fav-list"></ul>
+    <div class="actions">
+      <button id="nopeClear" type="button" class="ghost">Recuperar todas</button>
+    </div>
+
+  </section>
+
+  <section id="sec-keys">
+    <h2>Tráileres y valoraciones</h2>
+    <p class="muted">Dos servicios gratuitos y opcionales. Cada uno necesita su propia clave; sin ellas UIspa funciona igual.</p>
+    <h3>TMDB: imagen grande, tráiler y nota</h3>
+    <p class="muted">Con una clave gratuita de <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">TMDB</a>, la ficha lleva una imagen horizontal de fondo, la nota de TMDB y el tráiler sin salir de la página; en «¿Qué veo esta noche?» sirve para saber a qué películas tuyas se parece cada una. Sin clave, el botón «▶ Ver tráiler» busca el tráiler en YouTube.</p>
+    <label for="tmdbKey">Clave de la API (v3) o token de lectura (v4)</label>
+    <input id="tmdbKey" type="password" autocomplete="off" spellcheck="false" placeholder="Pega aquí tu clave de TMDB">
+    <details class="help">
+      <summary>Cómo conseguir la clave</summary>
+      <ol>
+        <li>Crea una cuenta en <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">themoviedb.org</a> (es gratis).</li>
+        <li>Ve a <b>Ajustes → API</b> y pide una clave para uso personal.</li>
+        <li>Copia la «Clave de la API» o el «Token de acceso de lectura» y pégala aquí.</li>
+      </ol>
+    </details>
+    <div class="actions">
+      <button id="tmdbSave" type="button">Probar y guardar</button>
+      <button id="tmdbRemove" type="button" class="ghost">Quitar</button>
+    </div>
+    <div id="tmdbStatus" role="status"></div>
+    <p class="muted small">La clave se guarda solo en este navegador y únicamente se envía a TMDB.</p>
+
+    <h3>OMDb: Rotten Tomatoes, Metacritic, premios y notas de los capítulos</h3>
+    <p class="muted">Con una clave gratuita de <a href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener">OMDb</a>, la ficha suma la nota de la crítica de Rotten Tomatoes, la de Metacritic, los votos de IMDb y los premios; y en las series, un mapa con la nota de IMDb de cada capítulo.</p>
+    <label for="omdbKey">Clave de OMDb</label>
+    <input id="omdbKey" type="password" autocomplete="off" spellcheck="false" placeholder="Pega aquí tu clave de OMDb">
+    <details class="help">
+      <summary>Cómo conseguir la clave</summary>
+      <ol>
+        <li>Entra en <a href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener">omdbapi.com/apikey.aspx</a>, elige <b>FREE</b> (1000 consultas al día) y pon tu correo.</li>
+        <li>Te llega un correo con la clave y un enlace para <b>activarla</b>: púlsalo, si no, no funciona.</li>
+        <li>Copia la clave y pégala aquí.</li>
+      </ol>
+    </details>
+    <div class="actions">
+      <button id="omdbSave" type="button">Probar y guardar</button>
+      <button id="omdbRemove" type="button" class="ghost">Quitar</button>
+    </div>
+    <div id="omdbStatus" role="status"></div>
+    <p class="muted small">La clave se guarda solo en este navegador y únicamente se envía a OMDb. Las notas se guardan unos días para no gastar consultas.</p>
+  </section>
+
+  <section id="sec-seerr">
+    <h2>Seerr: peticiones</h2>
+    <p class="muted">Si tú o tu familia pedís películas y series en <a href="https://seerr.dev/" target="_blank" rel="noopener">Seerr</a>, UIspa las busca en Hispashare y te las enseña en <b>🙋 Peticiones</b> (en la barra de arriba), con la versión de tu calidad lista para mandarla al NAS. En Seerr no se cambia nada: cuando la petición llega a tu servidor, Seerr la da por disponible y desaparece sola de la lista.</p>
+    <label for="seerrUrl">Dirección de Seerr</label>
+    <input id="seerrUrl" type="url" autocomplete="off" spellcheck="false" placeholder="http://192.168.1.50:5055">
+    <label for="seerrKey">Clave de API</label>
+    <input id="seerrKey" type="password" autocomplete="off" spellcheck="false" placeholder="Pega aquí la clave de API de Seerr">
+    <details class="help">
+      <summary>Dónde está la clave</summary>
+      <ol>
+        <li>Entra en Seerr con una cuenta de administrador.</li>
+        <li>Ve a <b>Ajustes → General</b>: ahí está la <b>Clave de API</b>. Cópiala y pégala aquí.</li>
+        <li>La dirección es la misma con la que abres Seerr en el navegador (normalmente con el puerto <code>5055</code>, o la de tu proxy inverso).</li>
+      </ol>
+    </details>
+    <div class="actions">
+      <button id="seerrSave" type="button">Probar y guardar</button>
+      <button id="seerrRemove" type="button" class="ghost">Quitar</button>
+    </div>
+    <div id="seerrStatus" role="status"></div>
+    <p class="muted small">La dirección y la clave se guardan solo en este navegador y únicamente se envían a tu Seerr. UIspa solo lee las peticiones; no aprueba ni cambia nada.</p>
+
+    <h3>Token de Hispashare</h3>
+    <p class="muted">Las peticiones se buscan con la API oficial de Hispashare, por su código de IMDb. Para eso hace falta tu token personal: lo tienes en <a href="https://www.hispashare.org/token/" target="_blank" rel="noopener">hispashare.org/token</a> (con la sesión iniciada).</p>
+    <label for="hsToken">Token</label>
+    <input id="hsToken" type="password" autocomplete="off" spellcheck="false" placeholder="Pega aquí tu token de Hispashare">
+    <div class="actions">
+      <button id="hsSave" type="button">Probar y guardar</button>
+      <button id="hsRemove" type="button" class="ghost">Quitar</button>
+    </div>
+    <div id="hsStatus" role="status"></div>
+    <p class="muted small">El token es personal: no lo compartas. Se guarda solo en este navegador, únicamente se envía a la API de Hispashare y nunca se muestra en la consola. La API tiene un límite de consultas por hora, compartido con cualquier otro programa que use el mismo token; UIspa hace como mucho una consulta por petición cada media hora.</p>
+
+    <h3>Búsqueda en segundo plano</h3>
+    <label for="scanEvery">Mirar si hay algo nuevo para ti en Hispashare</label>
+    <select id="scanEvery">
+      <option value="60">Cada hora</option>
+      <option value="180">Cada 3 horas</option>
+      <option value="360">Cada 6 horas</option>
+      <option value="0">Nunca (solo al abrir Hispashare)</option>
+    </select>
+    <p class="muted small">Funciona aunque no tengas Hispashare abierto: busca tus peticiones de Seerr y los capítulos nuevos de las series de tus favoritos, y pone en el icono de UIspa cuántos se pueden bajar ya; con el número verde, al pulsar el icono se abre «⭐ Novedades» o «🙋 Peticiones». Gasta muy poco cupo de la API: en cada pasada pide solo el listado de lo último actualizado (casi siempre una consulta) y mira en detalle únicamente lo que coincide con lo tuyo; si quedan pocas consultas en esa hora, se salta la pasada para no quitárselas a otros programas con tu token (como hispashare-torznab). Nunca lee las páginas de la web.</p>
+    <p class="muted small" id="hsQuotaLine" hidden></p>
+  </section>
+
+  <section id="sec-backup">
+    <h2>Copia de seguridad</h2>
+    <p class="muted">Guarda toda la configuración de UIspa en un archivo para pasarla a otro navegador u ordenador (de Chrome a Firefox, por ejemplo) o para tenerla a salvo.</p>
+
+    <h3>Exportar</h3>
+    <p class="muted small">Va todo: apariencia, calidad preferida, servidores, NAS (con la carpeta de cada serie y las recientes), descarga remota, favoritos y las listas de «¿Qué veo esta noche?».</p>
+    <label class="check"><input id="bkSecrets" type="checkbox"> Incluir contraseñas y claves</label>
+    <p class="muted small">Contraseñas del NAS, Kodi y la descarga remota, token de Plex y de Hispashare, claves de Jellyfin, Emby, Seerr, TMDB y OMDb. Van <b>cifradas con la contraseña que elijas</b>: sin ella, la copia se puede importar igual, pero sin las claves. Sin marcarla, al importar se quedan las que ya tengas en ese navegador.</p>
+    <div id="bkPassRow" hidden>
+      <label for="bkPass">Contraseña para cifrar las claves (8 caracteres o más)</label>
+      <input id="bkPass" type="password" autocomplete="new-password" spellcheck="false">
+    </div>
+    <div class="actions">
+      <button id="bkExport" type="button">💾 Exportar a un archivo</button>
+    </div>
+
+    <h3>Importar</h3>
+    <p class="muted small">Deja UIspa exactamente como en el archivo: <b>sustituye</b> toda la configuración, los favoritos y las listas que tengas ahora en este navegador.</p>
+    <input id="bkFile" type="file" accept=".json,application/json" hidden>
+    <div class="actions">
+      <button id="bkImport" type="button" class="ghost">📂 Importar desde un archivo…</button>
+    </div>
+    <div id="bkUnlockBox" hidden>
+      <label for="bkUnlockPass">Contraseña de la copia</label>
+      <input id="bkUnlockPass" type="password" autocomplete="off" spellcheck="false">
+      <div class="actions">
+        <button id="bkUnlock" type="button">🔓 Descifrar e importar</button>
+        <button id="bkNoKeys" type="button" class="ghost">Importar sin las claves</button>
+      </div>
+    </div>
+    <div id="bkStatus" role="status"></div>
+    <div class="actions" id="bkPermsBox" hidden>
+      <button id="bkPerms" type="button">🔓 Dar permisos</button>
+    </div>
+  </section>
+
+  <section id="sec-done" class="wiz-only">
+    <h2>¡Listo! 🎉</h2>
+    <p>Así ha quedado UIspa:</p>
+    <ul id="wizSummary"></ul>
+    <p class="muted">Recarga las pestañas de Hispashare que tengas abiertas para ver los cambios. Puedes cambiar cualquier cosa más tarde en estos ajustes.</p>
+  </section>
+
+  <div id="wizNav" class="wiz-nav" hidden>
+    <button id="wizBack" type="button" class="ghost">← Atrás</button>
+    <span class="wiz-spacer"></span>
+    <button id="wizSkip" type="button" class="ghost">Omitir</button>
+    <button id="wizNext" type="button">Siguiente →</button>
+  </div>
+</main>
+<script src="options.js"></script>
+</body>
+</html>

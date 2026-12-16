@@ -120,15 +120,11 @@
   function paintBadge() {
     if (!topBtn) return;
     const n = readyCount();
-    topBtn.textContent = "🙋 Peticiones";
-    if (n) topBtn.append(h("span", { class: "hcm-req-count", title: `${n} ${n === 1 ? "lista" : "listas"} para bajar` }, String(n)));
-    topBtn.title = n ? `${n} ${n === 1 ? "petición de Seerr está" : "peticiones de Seerr están"} en Hispashare` : "Lo que se ha pedido en Seerr y aún no está en tu servidor";
+    topBtn.setCount(n, n ? `Peticiones: ${n} ${n === 1 ? "petición de Seerr está" : "peticiones de Seerr están"} en Hispashare` : "Peticiones: lo que se ha pedido en Seerr y aún no está en tu servidor");
   }
   function addTopButton() {
-    if (topBtn || !configured) return;
-    const disc = $(".hcm-discover-btn");
-    topBtn = h("a", { class: "hcm-dd-btn hcm-req-btn", href: "#peticiones" });
-    if (disc) disc.after(topBtn); else ($(".hcm-top-actions") || $(".hcm-top-inner"))?.append(topBtn);
+    if (topBtn || !configured || !globalThis.__uispaTopbar) return;
+    topBtn = globalThis.__uispaTopbar.button("hcm-req-btn", "#peticiones", 2, "🙋", "Peticiones");
     paintBadge();
   }
 
@@ -198,8 +194,8 @@
       // Destinos configurados, en este orden: el primero es el botón grande y
       // los demás van en el menú ▾
       const dests = [
-        st.nas && { id: "nas", label: "📥 Mandar al NAS", again: "📥 Mandar otra vez", fn: (l, b) => S.nas(l, info, b), to: "nas" },
-        st.remote && { id: "remote", label: "🐳 Descarga remota", again: "🐳 Mandar otra vez", fn: (l) => S.remote(l), to: "remote" },
+        st.nas && { id: "nas", label: "📥 Mandar al NAS", again: "📥 Mandar otra vez", fn: (l, b) => S.nas(l, info, b, { from: "peticiones", poster: it.poster, by: it.by }), to: "nas" },
+        st.remote && { id: "remote", label: "🐳 Descarga remota", again: "🐳 Mandar otra vez", fn: (l) => S.remote(l, { from: "peticiones", info, poster: it.poster, by: it.by }), to: "remote" },
         st.emule && { id: "emule", label: "▶ eMule / aMule", fn: (l) => { S.emule(l); return true; } }
       ].filter(Boolean);
       if (dests.length) {
@@ -292,7 +288,12 @@
     if (!configured) return;
     addTopButton();
     sync();
-    if (!open && (Date.now() - lastList > LIST_TTL || !items.length)) refresh().then(paintBadge, () => {});
+    // la comprobación al cargar cualquier página, solo si la búsqueda en segundo
+    // plano está apagada (si no, ya la hace ella sin gastar consultas de más)
+    api.storage.local.get(["scanEvery", "reqBadgeOff"]).then(({ scanEvery, reqBadgeOff }) => {
+      const every = scanEvery != null ? Number(scanEvery) : reqBadgeOff ? 0 : 60;
+      if (!every && !open && (Date.now() - lastList > LIST_TTL || !items.length)) refresh().then(paintBadge, () => {});
+    }, () => {});
   });
   api.storage.onChanged.addListener((ch, area) => {
     if (area !== "local") return;

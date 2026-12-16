@@ -20,7 +20,10 @@
     const st = await badgeState();
     if (info?.n) st[kind] = info; else delete st[kind];
     await api.storage.local.set({ uispaBadge: st }).catch(() => {});
-    const top = st.ds || st.req;
+    // rojo (fallos del NAS) manda; si no, el verde suma Peticiones y Novedades
+    const green = (st.req?.n || 0) + (st.nov?.n || 0);
+    const top = st.ds || (green ? { n: green, color: "#2fb26a",
+      title: "UIspa: " + [st.nov?.title, st.req?.title].filter(Boolean).join(" · ") + " (pulsa para verlo)" } : null);
     try {
       if (top) { action?.setBadgeBackgroundColor?.({ color: top.color }); action?.setBadgeText?.({ text: String(top.n) }); }
       else action?.setBadgeText?.({ text: "" });

@@ -207,6 +207,10 @@
     const sig = signature(document);
     const updated = lastUpdate(document);
     const meta = { ...splitTitle(title), ...metaFromDoc(document) };
+    // IMDb y título original: para buscar sus novedades en la API (⭐ Novedades)
+    const ti = globalThis.__uispaTitleInfo?.();
+    if (ti?.imdb) meta.imdb = ti.imdb;
+    if (ti?.originalTitle) meta.originalTitle = ti.originalTitle;
     const data = () => ({ url: location.pathname + location.search, title, poster: abs(poster), year, type, ...meta, seen: sig, sig, updated, seenUpdated: updated, checked: Date.now(), news: null });
     const btn = starButton("hcm-fav-btn", id, data);
     const slot = $(".hcm-scores") || $("td.R2 h1");

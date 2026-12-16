@@ -115,6 +115,21 @@ for (const id of ["url", "dsUrl", "amUrl", "seerrUrl"]) {
   setTimeout(check, 800);   // los valores guardados se rellenan un poco después
 }
 
+// En Firefox (Manifest V3) el permiso para entrar en Hispashare se puede quitar
+// desde los ajustes de complementos: si falta, se avisa arriba con un botón
+{
+  const SITE = ["*://*.hispashare.org/*", "*://*.hispashare.com/*"];
+  const box = $("sitePerm");
+  const check = async () => { try { box.hidden = await api.permissions.contains({ origins: SITE }); } catch (_) { box.hidden = true; } };
+  $("sitePermBtn").addEventListener("click", async () => {
+    try { await api.permissions.request({ origins: SITE }); } catch (_) {}
+    check();
+  });
+  api.permissions.onAdded?.addListener(check);
+  api.permissions.onRemoved?.addListener(check);
+  check();
+}
+
 // Quita el permiso de una dirección solo si ningún otro servicio configurado
 // (Plex, Jellyfin, NAS, descarga remota) usa ese mismo equipo: el permiso va
 // por equipo, no por puerto, y quitarlo dejaría a los demás sin conexión.
@@ -1070,11 +1085,22 @@ const uiNav = (() => {
     $("hsToken").value = hsToken || "";
     if (hsToken) say("Token guardado.", "ok");
   });
-  api.storage.local.get("reqBadgeOff").then(({ reqBadgeOff }) => { $("reqBadge").checked = !reqBadgeOff; });
-  $("reqBadge").addEventListener("change", async () => {
-    if ($("reqBadge").checked) await api.storage.local.remove("reqBadgeOff");
-    else await api.storage.local.set({ reqBadgeOff: true });
+  // Frecuencia de la búsqueda en segundo plano (minutos; 0 = nunca)
+  api.storage.local.get(["scanEvery", "reqBadgeOff", "hsQuota"]).then(({ scanEvery, reqBadgeOff, hsQuota }) => {
+    $("scanEvery").value = String(scanEvery != null ? scanEvery : reqBadgeOff ? 0 : 60);
+    showQuota(hsQuota);
   });
+  $("scanEvery").addEventListener("change", async () => {
+    await api.storage.local.set({ scanEvery: Number($("scanEvery").value) });
+    await api.storage.local.remove("reqBadgeOff");
+  });
+  function showQuota(q) {
+    const line = $("hsQuotaLine");
+    if (!q || q.remaining == null || Date.now() - q.at > 3600e3) { line.hidden = true; return; }
+    line.hidden = false;
+    line.textContent = `Cupo de la API: te quedaban ${q.remaining}${q.limit ? ` de ${q.limit}` : ""} consultas en esta hora (${new Date(q.at).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}).`;
+  }
+  api.storage.onChanged.addListener((ch, area) => { if (area === "local" && ch.hsQuota) showQuota(ch.hsQuota.newValue); });
   $("hsSave").addEventListener("click", async () => {
     const token = $("hsToken").value.trim();
     if (!token) { say("Pega primero tu token (hispashare.org/token).", "err"); return; }

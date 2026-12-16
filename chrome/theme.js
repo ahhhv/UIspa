@@ -188,11 +188,34 @@
 
     const classic = lookMenu();
 
+    // Botones de la barra que añaden otros scripts (Peticiones, Novedades, Envíos):
+    // icono + nombre (que se oculta en pantallas medianas) + contador, en su orden
+    globalThis.__uispaTopbar = {
+      button(cls, href, order, ico, label, title) {
+        const a = h("a", { class: `hcm-dd-btn hcm-tb ${cls}`, href, "data-order": String(order), title: title || label, "aria-label": label },
+          h("span", { class: "hcm-tb-ico" }, ico), h("span", { class: "hcm-tb-lbl" }, label));
+        a.setCount = (n, tip) => {
+          a.querySelector(".hcm-req-count")?.remove();
+          if (n) a.append(h("span", { class: "hcm-req-count" }, String(n)));
+          if (tip != null) { a.title = tip; a.setAttribute("aria-label", n ? `${label}: ${n}` : label); }
+        };
+        this.place(a);
+        return a;
+      },
+      place(a) {
+        const nav = document.querySelector(".hcm-nav");
+        if (!nav) return;
+        const order = Number(a.dataset.order || 9);
+        const next = [...nav.children].find((el) => el !== a && (el.dataset?.order ? Number(el.dataset.order) > order : el.classList.contains("hcm-dd")));
+        nav.insertBefore(a, next || null);
+      }
+    };
     const bar = h("header", { class: "hcm-top" },
       h("div", { class: "hcm-top-inner" },
         h("a", { class: "hcm-logo", href: "/" }, h("span", {}, "Hispa"), "Share"),
         h("nav", { class: "hcm-nav" }, genreMenus, popular,
-          h("a", { class: "hcm-dd-btn hcm-discover-btn", href: "#que-veo", title: "Películas que te pueden gustar, según tu Plex, Jellyfin, Emby o Kodi" }, "🎲 ¿Qué veo esta noche?"),
+          h("a", { class: "hcm-dd-btn hcm-tb hcm-discover-btn", href: "#que-veo", "data-order": "1", title: "¿Qué veo esta noche? Películas que te pueden gustar, según tu Plex, Jellyfin, Emby o Kodi", "aria-label": "¿Qué veo esta noche?" },
+            h("span", { class: "hcm-tb-ico" }, "🎲"), h("span", { class: "hcm-tb-lbl" }, h("span", { class: "hcm-tb-long" }, "¿Qué veo esta noche?"), h("span", { class: "hcm-tb-short" }, "¿Qué veo?"))),
           h("div", { class: "hcm-dd" },
           h("button", { type: "button", class: "hcm-dd-btn" }, "Más", h("span", { class: "hcm-caret" }, "▾")),
           h("div", { class: "hcm-dd-menu" }, menuLinks, openSettings()))),

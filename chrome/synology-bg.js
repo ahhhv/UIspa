@@ -207,7 +207,7 @@
 
   // dest: carpeta elegida al enviar; si viene vacía, la carpeta por defecto de los ajustes.
   // tabId: pestaña que lo envía, para contarle luego cómo han quedado
-  async function add(links, chosen, tabId) {
+  async function add(links, chosen, tabId, meta) {
     const cfg = await config();
     if (!cfg) return { ok: false, error: "Download Station no está configurado" };
     const dest = cleanDir(chosen) || cfg.dest;
@@ -240,6 +240,8 @@
     const items = send.map(ed2kOf).filter(Boolean);
     const id = items.length ? `w${Date.now()}${Math.random().toString(36).slice(2, 6)}` : null;
     if (id) await startWatch(id, items, send.length - items.length, dest, tabId);
+    // para «🕘 Envíos»: también lo que ya estaba (así se ve cómo va)
+    globalThis.__uispaSends?.record({ target: "nas", client: "Download Station", dest, links, meta }).catch(() => {});
     return { ok: true, count: send.length, already: already.length, destination: dest || "", watch: id };
   }
 
@@ -346,6 +348,24 @@
   const badge = (n) => globalThis.__uispaBadge?.set("ds", { n, color: "#d93025",
     title: `UIspa: ${n === 1 ? "1 descarga ha fallado" : `${n} descargas han fallado`} en Download Station` });
   const clearBadge = () => globalThis.__uispaBadge?.set("ds", null);
+
+  // Estado de cada descarga para «🕘 Envíos»: hash ed2k → { state, pct, why }
+  async function status() {
+    const cfg = await config();
+    if (!cfg) throw new Error("Download Station no está configurado");
+    const d = await ds(cfg, TASK, { method: "list", additional: "detail,transfer", offset: 0, limit: -1 });
+    const map = { waiting: "queued", filehosting_waiting: "queued", downloading: "downloading", hash_checking: "downloading", finishing: "downloading",
+      extracting: "downloading", paused: "paused", finished: "done", seeding: "done", error: "error" };
+    const out = new Map();
+    for (const t of d.tasks || []) {
+      const m = /\|file\|[^|]+\|\d+\|([0-9a-f]{32})\|/i.exec(String(t.additional?.detail?.uri || ""));
+      if (!m) continue;
+      const size = Number(t.size) || 0, got = Number(t.additional?.transfer?.size_downloaded) || 0;
+      const state = map[t.status] || "downloading";
+      out.set(m[1].toUpperCase(), { state, pct: state === "done" ? 100 : size ? Math.min(100, Math.round((100 * got) / size)) : 0, why: t.status_extra?.error_detail || "" });
+    }
+    return { target: "Download Station", items: out };
+  }
 
   async function test(raw) {
     mem.apis = null; mem.sids = {};
@@ -504,7 +524,7 @@
       return true;
     }
     if (msg?.action === "ds-add") {
-      add(msg.links || [], msg.dest, sender?.tab?.id).then(sendResponse, (e) => sendResponse({ ok: false, error: e.message }));
+      add(msg.links || [], msg.dest, sender?.tab?.id, msg.meta).then(sendResponse, (e) => sendResponse({ ok: false, error: e.message }));
       return true;
     }
     if (msg?.action === "ds-list") {
@@ -525,5 +545,5 @@
     }
   });
 
-  globalThis.__uispaSynology = { add, test, listFolders, createFolder, mem };
+  globalThis.__uispaSynology = { add, test, status, listFolders, createFolder, mem };
 })();

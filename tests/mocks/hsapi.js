@@ -3,7 +3,7 @@ const crypto = require('crypto');
 const H = (s) => crypto.createHash('md5').update(s).digest('hex').toUpperCase();
 const el = (name, size = 1200000000) => `ed2k://|file|${encodeURIComponent(name).replace(/%20/g, ' ')}|${size}|${H(name)}|/`;
 const rel = (info, format, video, audio, names, size) => ({ date: '2026-12-01T20:00:00Z', release_info: info, format, codec_video: video, codec_audio: audio, language: ['Spanish'], size: String(size || names.length * 1200000000), elinks: names.map((n) => el(n)) });
-const T = (id, imdb_id, title, type, year, releases) => ({ id, imdb_id, title, original_title: title, production_year: year, type, releases });
+const T = (id, imdb_id, title, type, year, releases) => ({ id, imdb_id, title, original_title: title, production_year: year, type, updated_at: '2026-12-01T20:00:00Z', releases });
 const DATA = {
   tt0133093: [T(901, 'tt0133093', 'Matrix', 'movie', 1999, [rel('BDRip 1080p', 'mkv', 'H.265', 'AC3', ['Matrix.1999.1080p.mkv'])])],
   tt0903747: [T(900, 'tt0903747', 'Breaking Bad (Temporada 1)', 'series', 2008, [
@@ -18,13 +18,28 @@ const DATA = {
 };
 exports.TOKEN = 'token-de-prueba';
 exports.calls = [];
+exports.DATA = DATA;
+exports.quota = { limit: 200, remaining: 190 };
+exports.PAGE = 2;   // páginas cortas, para probar que se pasa de página
+// «Publica» algo nuevo en un título: lo sube al principio del listado
+exports.touch = (imdb, rel) => { for (const t of DATA[imdb]) { t.updated_at = new Date().toISOString(); if (rel) t.releases.push(rel); } };
+exports.rel = rel;
 exports.handle = (route) => {
   const req = route.request(); const u = new URL(req.url());
   const auth = req.headers().authorization || '';
   exports.calls.push(u.pathname);
-  const j = (status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+  const quota = exports.quota;
+  const j = (status, body) => route.fulfill({ status, contentType: 'application/json',
+    headers: { 'access-control-allow-origin': '*', 'RateLimit-Limit': String(quota.limit), 'RateLimit-Remaining': String(quota.remaining) }, body: JSON.stringify(body) });
   if (auth !== `Bearer ${exports.TOKEN}`) return j(401, { error: 'Invalid token' });
   const m = u.pathname.match(/^\/titles\/imdb\/(tt\d+)$/);
   if (m) return j(200, { data: DATA[m[1]] || [] });
+  if (u.pathname === '/titles') {
+    const q = (u.searchParams.get('q') || '').toLowerCase();
+    const all = Object.values(DATA).flat().filter((t) => !q || t.title.toLowerCase().includes(q)).sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
+    const from = Number(u.searchParams.get('cursor') || 0), page = all.slice(from, from + exports.PAGE);
+    const more = from + exports.PAGE < all.length;
+    return j(200, { data: page.map(({ releases, ...t }) => t), has_more: more, next_cursor: more ? String(from + exports.PAGE) : null });
+  }
   j(404, { error: 'Not found' });
 };

@@ -595,6 +595,12 @@
     });
   }
 
+  // Para «🕘 Envíos»: de qué ficha sale lo que se manda
+  function pageMeta() {
+    const info = globalThis.__uispaTitleInfo?.() || null;
+    const img = document.querySelector(".hcm-hero-cover img, td.L2 img");
+    return { from: "ficha", info, title: info?.title || "", poster: img ? new URL(img.getAttribute("src") || "", location.href).href : null };
+  }
   async function sendToNas(g, btn, kind) {
     if (btn.dataset.busy) return;
     if (kind === "sel" && !maskSelected(g).includes("1")) { toast("Marca algún capítulo primero", true); return; }
@@ -611,7 +617,7 @@
         links = await fetchLinks(g.id, maskFor(g, kind));
       }
       if (!links.length) { toast("No se han encontrado enlaces", true); return; }
-      const r = await api.runtime.sendMessage({ action: "ds-add", links, dest });
+      const r = await api.runtime.sendMessage({ action: "ds-add", links, dest, meta: pageMeta() });
       if (r?.ok) {
         toast(nasSentText(r));
         startWatch(r.watch);
@@ -655,7 +661,7 @@
       await c.promise;
       const links = pick(g, c.links, kind) || await fetchLinks(g.id, maskFor(g, kind));
       if (!links.length) { toast("No se han encontrado enlaces", true); return; }
-      const r = await api.runtime.sendMessage({ action: "am-add", links });
+      const r = await api.runtime.sendMessage({ action: "am-add", links, meta: pageMeta() });
       if (!remoteToast(r)) return;
       if (btn.classList.contains("hc-copy-btn")) { btn.textContent = "✔"; setTimeout(() => (btn.textContent = "🐳"), 1500); }
     } catch (e) {
@@ -1052,7 +1058,7 @@
     retry.addEventListener("click", async () => {
       retry.disabled = true;
       let r;
-      try { r = await api.runtime.sendMessage({ action: "ds-add", links: m.failed.map((f) => f.link), dest: m.dest }); }
+      try { r = await api.runtime.sendMessage({ action: "ds-add", links: m.failed.map((f) => f.link), dest: m.dest, meta: { from: "reintento" } }); }
       catch (e) { r = { ok: false, error: e.message }; }
       if (!r?.ok) { retry.disabled = false; toast("Download Station: " + (r?.error || "no se pudo enviar"), true); return; }
       close();
@@ -1069,19 +1075,20 @@
     status: () => ({ nas: nasOn, remote: amOn, emule: emuleOn }),
     copy: (links, what = "") => copyLinks(links, what, true),
     emule: (links) => emuleStart(links, null),
-    async nas(links, info, anchor) {
+    // meta: { from, poster, by } para «🕘 Envíos»
+    async nas(links, info, anchor, meta = {}) {
       const dest = await pickFolder(anchor || document.body, { info });
       if (dest === null) return false;
       try {
-        const r = await api.runtime.sendMessage({ action: "ds-add", links, dest });
+        const r = await api.runtime.sendMessage({ action: "ds-add", links, dest, meta: { info, title: info?.title || "", ...meta } });
         if (r?.ok) { toast(nasSentText(r)); startWatch(r.watch); return true; }
         toast("Download Station: " + (r?.error || "no se pudo enviar"), true);
       } catch (e) { toast("Error al enviar a Download Station: " + e.message, true); }
       return false;
     },
-    async remote(links) {
+    async remote(links, meta = {}) {
       try {
-        return remoteToast(await api.runtime.sendMessage({ action: "am-add", links }));
+        return remoteToast(await api.runtime.sendMessage({ action: "am-add", links, meta: { title: meta.info?.title || "", ...meta } }));
       } catch (e) { toast("Error al enviar a la descarga remota: " + e.message, true); return false; }
     }
   };

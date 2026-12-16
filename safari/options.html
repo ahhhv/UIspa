@@ -15,6 +15,10 @@
   </div>
 
   <!-- Ajustes: pestañas (se rellenan desde options.js) -->
+  <div id="sitePerm" class="perm-warn" hidden>
+    <b>UIspa no tiene permiso para entrar en Hispashare.</b> Sin él no se ve el rediseño ni los botones. Seguramente se quitó en los ajustes de complementos del navegador.
+    <button id="sitePermBtn" type="button">🔓 Dar permiso</button>
+  </div>
   <nav id="nav" class="nav" aria-label="Secciones de los ajustes"></nav>
   <div id="subnav" class="subnav" role="tablist" aria-label="Dónde descargas" hidden></div>
 
@@ -442,9 +446,16 @@
     <div id="hsStatus" role="status"></div>
     <p class="muted small">El token es personal: no lo compartas. Se guarda solo en este navegador, únicamente se envía a la API de Hispashare y nunca se muestra en la consola. La API tiene un límite de consultas por hora, compartido con cualquier otro programa que use el mismo token; UIspa hace como mucho una consulta por petición cada media hora.</p>
 
-    <h3>Aviso en el icono</h3>
-    <label class="check"><input id="reqBadge" type="checkbox" checked> Buscar las peticiones cada hora y poner en el icono de UIspa cuántas se pueden bajar ya</label>
-    <p class="muted small">Funciona aunque no tengas Hispashare abierto. Con el número verde, al pulsar el icono se abre «🙋 Peticiones»; sin él, estos ajustes. Si alguna descarga ha fallado en el NAS, el icono enseña eso primero (en rojo).</p>
+    <h3>Búsqueda en segundo plano</h3>
+    <label for="scanEvery">Mirar si hay algo nuevo para ti en Hispashare</label>
+    <select id="scanEvery">
+      <option value="60">Cada hora</option>
+      <option value="180">Cada 3 horas</option>
+      <option value="360">Cada 6 horas</option>
+      <option value="0">Nunca (solo al abrir Hispashare)</option>
+    </select>
+    <p class="muted small">Funciona aunque no tengas Hispashare abierto: busca tus peticiones de Seerr y los capítulos nuevos de las series de tus favoritos, y pone en el icono de UIspa cuántos se pueden bajar ya; con el número verde, al pulsar el icono se abre «⭐ Novedades» o «🙋 Peticiones». Gasta muy poco cupo de la API: en cada pasada pide solo el listado de lo último actualizado (casi siempre una consulta) y mira en detalle únicamente lo que coincide con lo tuyo; si quedan pocas consultas en esa hora, se salta la pasada para no quitárselas a otros programas con tu token (como hispashare-torznab). Nunca lee las páginas de la web.</p>
+    <p class="muted small" id="hsQuotaLine" hidden></p>
   </section>
 
   <section id="sec-backup">

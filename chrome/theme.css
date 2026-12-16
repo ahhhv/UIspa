@@ -372,10 +372,32 @@ html.hcm .POP_WIN small, html.hcm .POP_WIN a:not(.BUTTON) { color: var(--muted) 
 #hcm-enable:hover { background: #f5b301; color: #1a1400; }
 
 /* ---------------------------------------------------------- responsive */
-/* Menús en una segunda fila cuando no caben junto al buscador
-   (pantallas medianas o texto ampliado) */
+/* Botones de la barra (¿Qué veo?, Peticiones, Novedades, Envíos): icono + nombre
+   + contador. Se van compactando para que todo quepa en una fila:
+     · más de 1400 px: todo;
+     · 1180-1400: «¿Qué veo?» corto y botones más juntos;
+     · 760-1180: solo icono y contador (el nombre, al pasar el ratón), sin el
+       nombre de usuario;
+     · menos: los menús en una segunda fila, como siempre. */
+html.hcm .hcm-tb { gap: 6px; text-decoration: none; color: var(--text) !important; font-weight: 600; }
+html.hcm .hcm-tb.hcm-discover-btn { color: var(--accent) !important; }
+html.hcm .hcm-tb-short { display: none; }
+@media (max-width: 1400px) {
+  html.hcm .hcm-tb-long { display: none; }
+  html.hcm .hcm-tb-short { display: inline; }
+  html.hcm .hcm-nav .hcm-dd-btn { padding: 7px 9px; }
+  html.hcm .hcm-search { flex-basis: 260px; }
+}
 @media (max-width: 1180px) {
-  html.hcm .hcm-nav { order: 3; flex-basis: 100%; margin: 0 -12px; }
+  html.hcm .hcm-tb-lbl { display: none; }
+  html.hcm .hcm-tb { gap: 4px; padding: 7px 8px; font-size: 17px; }
+  html.hcm .hcm-tb .hcm-req-count { font-size: 11px; }
+  html.hcm .hcm-user-name { display: none; }
+  html.hcm .hcm-top-inner { gap: 8px 14px; }
+}
+/* Menús en una segunda fila cuando ni así caben (móvil o texto muy ampliado) */
+@media (max-width: 760px) {
+  html.hcm .hcm-nav { order: 3; flex-basis: 100%; margin: 0 -8px; }
   html.hcm .hcm-search { flex-basis: 340px; }
 }
 @media (max-width: 900px) {

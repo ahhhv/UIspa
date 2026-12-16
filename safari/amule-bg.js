@@ -204,13 +204,14 @@
     return { ok: true, count, failed, dup, error };
   }
 
-  async function add(links, cat) {
+  async function add(links, cat, meta) {
     const cfg = await config();
     if (!cfg) throw new Error("La descarga remota no está configurada en los ajustes de UIspa");
     const res = cfg.type === "amutorrent" ? await amtAdd(cfg, links, cat)
       : cfg.type === "rucio" ? await rucioAdd(cfg, links, cat)
       : cfg.type === "mularr" ? await mularrAdd(cfg, links, cat)
       : await amuleAdd(cfg, links, cat);
+    if (res.count) globalThis.__uispaSends?.record({ target: "remote", client: NAMES[cfg.type], dest: "", links, meta }).catch(() => {});
     return { ...res, target: NAMES[cfg.type] };
   }
 
@@ -222,6 +223,61 @@
     if (!Array.isArray(r.data?.results)) return { ok: true, count: links.length, failed: 0, error: "" };
     const failed = r.data.results.filter((x) => !x.ok);
     return { ok: true, count: r.data.results.length - failed.length, failed: failed.length, error: failed[0]?.error?.message || "" };
+  }
+
+  // ---- Estado de las descargas (para «🕘 Envíos»): hash ed2k (en mayúsculas) →
+  // { state: queued | downloading | paused | done | error, pct }. Lo que no
+  // aparece no está en la lista (borrado, o terminado y retirado).
+  const ST = (state, pct) => ({ state, pct: Math.max(0, Math.min(100, Math.round(Number(pct) || 0))) });
+  async function status() {
+    const cfg = await config();
+    if (!cfg) throw new Error("La descarga remota no está configurada");
+    const out = new Map();
+    if (cfg.type === "amuleapi") {
+      // amuleapi: GET /downloads?status=all (progress.percent de 0 a 100); lo terminado
+      // y ya retirado de la cola sigue en /shared
+      const token = await login(cfg);
+      const r = await call(cfg, "/api/v1/downloads?status=all", { token });
+      if (r.status !== 200) throw new Error(why(r, "aMule no da su lista de descargas"));
+      const map = { downloading: "downloading", waiting: "queued", hashing: "downloading", allocating: "queued", completing: "downloading",
+        completed: "done", paused: "paused", stopped: "paused", erroneous: "error", insufficient_disk: "error" };
+      for (const d of r.data?.downloads || []) out.set(String(d.hash || "").toUpperCase(), ST(map[d.status] || "queued", d.progress?.percent));
+      const sh = await call(cfg, "/api/v1/shared", { token }).catch(() => null);
+      for (const f of sh?.data?.shared || []) { const h = String(f.hash || "").toUpperCase(); if (!out.has(h) && !f.incomplete) out.set(h, ST("done", 100)); }
+    } else if (cfg.type === "amutorrent") {
+      // aMuTorrent: GET /data/snapshot (progress de 0 a 100; status active | paused | stopped | seeding | completed | error | checking)
+      const r = await call(cfg, "/api/v1/data/snapshot");
+      if (r.status === 401) throw new Error(cfg.pass ? "Clave de API incorrecta" : AMT_401);
+      if (r.status !== 200) throw new Error(why(r, "aMuTorrent no da su lista de descargas"));
+      const map = { active: "downloading", checking: "downloading", paused: "paused", stopped: "paused", seeding: "done", completed: "done", error: "error" };
+      for (const d of r.data?.data?.items || []) {
+        const done = d.complete || Number(d.progress) >= 100;
+        out.set(String(d.hash || "").toUpperCase(), ST(done ? "done" : map[d.status] || "downloading", done ? 100 : d.progress));
+      }
+    } else if (cfg.type === "rucio") {
+      // Rucio: GET /downloads (root_hash = MD4 del enlace ed2k; bytes_done / size; state)
+      const r = await call(cfg, "/api/v1/downloads");
+      if (r.status === 401) throw new Error(cfg.user || cfg.pass ? "Usuario o contraseña del proxy incorrectos" : RUCIO_401);
+      if (r.status !== 200) throw new Error(why(r, "Rucio no da su lista de descargas"));
+      const map = { queued: "queued", finding_providers: "queued", downloading: "downloading", stalled: "downloading", paused: "paused", completed: "done", failed: "error", cancelled: "error" };
+      for (const d of r.data?.downloads || []) {
+        const st = String(d.state || "").toLowerCase();
+        out.set(String(d.root_hash || "").toUpperCase(), ST(map[st] || "downloading", st === "completed" ? 100 : d.size ? (100 * (d.bytes_done || 0)) / d.size : 0));
+      }
+    } else if (cfg.type === "mularr") {
+      // Mularr: GET /media/transfers (progress de 0 a 1; isCompleted)
+      const r = await call(cfg, "/api/media/transfers");
+      if (r.status === 401) throw new Error(MULARR_401);
+      if (r.status !== 200) throw new Error(why(r, "Mularr no da su lista de descargas"));
+      const list = Array.isArray(r.data?.list) ? r.data.list : Array.isArray(r.data) ? r.data : [];
+      for (const d of list) {
+        const p = Number(d.progress) || 0, pct = p <= 1 ? p * 100 : p;
+        const st = String(d.status || "").toLowerCase();
+        const state = d.isCompleted ? "done" : /error|fail|errone/.test(st) ? "error" : d.stopped || /pause|stop/.test(st) ? "paused" : /wait|queue/.test(st) && !pct ? "queued" : "downloading";
+        out.set(String(d.hash || "").toUpperCase(), ST(state, d.isCompleted ? 100 : pct));
+      }
+    }
+    return { target: NAMES[cfg.type], items: out };
   }
 
   async function isAmuleApi(cfg) {
@@ -261,7 +317,7 @@
       return true;
     }
     if (msg?.action === "am-add") {
-      add(msg.links || [], msg.cat).then(sendResponse, (e) => sendResponse({ ok: false, error: e.message }));
+      add(msg.links || [], msg.cat, msg.meta).then(sendResponse, (e) => sendResponse({ ok: false, error: e.message }));
       return true;
     }
     if (msg?.action === "am-test") {
@@ -274,5 +330,5 @@
     }
   });
 
-  globalThis.__uispaAmule = { add, test, mem };
+  globalThis.__uispaAmule = { add, test, status, mem, name: async () => NAMES[(await config())?.type] || "" };
 })();
