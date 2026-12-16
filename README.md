@@ -331,6 +331,16 @@ Las tres versiones salen del mismo código de `src/`; `scripts/build.js` les pon
 
 ## Novedades
 
+**5.0.0**
+- **⭐ Novedades** (barra de arriba): los capítulos nuevos de las series de tus favoritos que hay en Hispashare y aún no tienes, en tu calidad, contando desde la temporada actual (la última de la que tienes algo en Plex, Jellyfin, Emby o Kodi; si no tienes nada, la última publicada). Se mandan de un clic, o «Ahora no» hasta que salga algo más.
+- **🕘 Envíos** (barra de arriba): historial de 30 días de lo mandado al NAS o a la descarga remota, con cómo va cada uno según Download Station, aMule, aMuTorrent, Rucio o Mularr (bajando con su porcentaje, terminado, con fallos…), «📺 Ya en Plex» cuando ha llegado y **↻ Reintentar** lo que ha fallado.
+- **Búsqueda en segundo plano** (Ajustes → 🙋 Seerr): cada hora (o cada 3 o 6, o nunca) busca tus peticiones y las novedades de tus favoritos aunque no tengas Hispashare abierto, y el icono de UIspa enseña en verde cuánto hay para bajar; al pulsarlo se abre. Gasta muy poco cupo de la API: pide solo el listado de lo último actualizado y consulta lo que coincide con lo tuyo; si quedan pocas consultas, se salta la pasada. Nunca lee la web.
+- **🙋 Peticiones:** busca con la **API oficial de Hispashare** por el código de IMDb (hace falta tu token, en Ajustes → 🙋 Seerr), ya no salen las que tienes en tu servidor aunque Seerr no se haya enterado, en las series solo ofrece los capítulos que te faltan y encuentra también los conciertos. Además del NAS, la descarga remota y eMule en un menú **▾**.
+- **Barra de arriba:** se compacta sola para caber en una fila (con los menús, tu usuario y los botones nuevos); si no cabe, pasa a dos filas ordenadas.
+- **Seguridad:** la copia de seguridad con claves va **cifrada con una contraseña**; la web de Hispashare ya no ve tus claves; las órdenes de probar conexiones solo se aceptan desde los ajustes; y los ajustes avisan si una dirección va por `http` fuera de tu red de casa.
+- **Firefox** pasa a Manifest V3, como Chrome. Si en algún momento falta el permiso para entrar en Hispashare, los ajustes lo avisan con un botón para darlo.
+- Arreglado: cada actualización borraba la clave de TMDB; tras actualizar, la pantalla se quedaba en negro (Firefox) o los botones no hacían nada (Chrome), y ahora la página se recarga sola; la vigilancia del NAS podía perder un envío mandado mientras reintentaba otro; los packs «1x01-02» contaban como tuyos teniendo solo el primero; los favoritos se daban por guardados aunque no cupieran en la cuenta del navegador (ahora avisa); «hace 5 minutos» se leía como 5 meses.
+
 **4.9.0**
 - **🙋 Peticiones de Seerr:** si pedís películas y series en Seerr, UIspa busca cada petición en Hispashare (confirmándola por su código de IMDb y, en las series, solo los capítulos de la temporada pedida) y te la deja lista para mandarla al NAS con la versión de tu calidad. Un contador en la barra de arriba te dice cuántas ya están en Hispashare. Se configura en Ajustes → 🙋 Seerr; en Seerr no se toca nada.
 - **Notas de los capítulos:** encima del mapa de calor pone de qué serie son («Serie: Breaking Bad (2008–2013) · IMDb ↗») y avisa si se ha encontrado por el título. Cuando la ficha no enlaza a IMDb, solo se acepta una serie cuyo título y años encajen; si no hay ninguna clara, no se muestra nada.
