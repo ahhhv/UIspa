@@ -97,7 +97,10 @@
     return { user: me.displayName || me.username || me.email || "", version: st.version || "", pending: r?.pageInfo?.results ?? null };
   }
 
-  api.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  globalThis.__uispaSeerr = { requests };
+
+  api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    if (globalThis.__uispaRefuse(msg, sender)) return;
     if (msg?.action === "seerr-requests") {
       requests().then((r) => sendResponse({ ok: true, ...r }), (e) => sendResponse({ ok: false, error: e.message }));
       return true;

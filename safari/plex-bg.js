@@ -12,6 +12,17 @@ globalThis.__uispaNoReach = async (url, fallback) => {
   return fallback;
 };
 
+// Órdenes que solo puede dar la página de ajustes de UIspa: probar una conexión
+// con la dirección y la clave que se le pasen, o reiniciar sesiones. Los scripts
+// que UIspa mete en Hispashare no las necesitan, así que no se les aceptan.
+globalThis.__uispaSettingsOnly = new Set(["am-test", "am-reset", "ds-test", "ds-reset", "ds-libraries", "hs-test", "hs-reset",
+  "media-test", "media-reset", "omdb-test", "omdb-reset", "seerr-test", "seerr-reset", "tmdb-test", "tmdb-reset"]);
+globalThis.__uispaRefuse = (msg, sender) => {
+  if (!globalThis.__uispaSettingsOnly.has(msg?.action)) return false;
+  const api = typeof browser !== "undefined" ? browser : chrome;
+  try { return !String(sender?.url || "").startsWith(api.runtime.getURL("")); } catch (_) { return true; }
+};
+
 (() => {
   const servers = (globalThis.__uispaServers = globalThis.__uispaServers || {});
   const TTL = 10 * 60 * 1000; // la biblioteca se vuelve a leer cada 10 min

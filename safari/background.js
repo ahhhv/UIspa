@@ -1,6 +1,6 @@
 // UIspa (Safari) · segundo plano: menús contextuales, atajos, botón de la
 // barra y consultas a Plex/Jellyfin.
-importScripts("plex-bg.js", "jellyfin-bg.js", "kodi-bg.js", "media-bg.js", "synology-bg.js", "amule-bg.js", "tmdb-bg.js", "omdb-bg.js", "seerr-bg.js", "hispashare-bg.js", "setup-bg.js");
+importScripts("plex-bg.js", "jellyfin-bg.js", "kodi-bg.js", "media-bg.js", "synology-bg.js", "amule-bg.js", "tmdb-bg.js", "omdb-bg.js", "seerr-bg.js", "hispashare-bg.js", "setup-bg.js", "core.js", "peticiones-bg.js");
 
 const PATTERNS = [
   "*://hispashare.org/*", "*://*.hispashare.org/*",
@@ -38,7 +38,12 @@ chrome.commands.onCommand.addListener(async (command) => {
 });
 
 // El botón de la barra abre los ajustes
-chrome.action.onClicked.addListener(() => chrome.runtime.openOptionsPage());
+// (con peticiones de Seerr listas para bajar, el número verde: lleva a Peticiones)
+chrome.action.onClicked.addListener(async () => {
+  const st = await globalThis.__uispaBadge?.state?.().catch(() => ({})) || {};
+  if (st.req && !st.ds) chrome.tabs.create({ url: "https://www.hispashare.org/#peticiones" });
+  else chrome.runtime.openOptionsPage();
+});
 
 // ------------------------------------------------------------ portapapeles
 // Safari no tiene documentos offscreen: se intenta copiar desde el propio

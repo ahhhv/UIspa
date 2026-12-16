@@ -254,7 +254,8 @@
     return { version: v.data?.daemon_version || v.data?.amuleapi_version || "", categories };
   }
 
-  api.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    if (globalThis.__uispaRefuse(msg, sender)) return;
     if (msg?.action === "am-status") {
       config().then((c) => sendResponse({ configured: !!c }), () => sendResponse({ configured: false }));
       return true;

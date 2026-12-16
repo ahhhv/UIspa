@@ -342,19 +342,10 @@
     if (!reached && msg.failed.length) badge(msg.failed.length);
   }
 
-  // Número rojo en el icono de UIspa con las descargas que han fallado
-  const action = api.action || api.browserAction;
-  function badge(n) {
-    try {
-      action?.setBadgeBackgroundColor?.({ color: "#d93025" });
-      action?.setBadgeText?.({ text: String(n) });
-      action?.setTitle?.({ title: `UIspa: ${n === 1 ? "1 descarga ha fallado" : `${n} descargas han fallado`} en Download Station` });
-    } catch (_) {}
-  }
-  function clearBadge() {
-    try { action?.setBadgeText?.({ text: "" }); action?.setTitle?.({ title: "Ajustes de UIspa" }); } catch (_) {}
-  }
-
+  // Número rojo en el icono de UIspa con las descargas que han fallado (setup-bg.js)
+  const badge = (n) => globalThis.__uispaBadge?.set("ds", { n, color: "#d93025",
+    title: `UIspa: ${n === 1 ? "1 descarga ha fallado" : `${n} descargas han fallado`} en Download Station` });
+  const clearBadge = () => globalThis.__uispaBadge?.set("ds", null);
 
   async function test(raw) {
     mem.apis = null; mem.sids = {};
@@ -494,6 +485,7 @@
   api.runtime.onStartup?.addListener(() => checkAll().catch(() => {}));
 
   api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    if (globalThis.__uispaRefuse(msg, sender)) return;
     if (msg?.action === "ds-libraries") {
       allLibraries().then(sendResponse, (e) => sendResponse({ ok: false, error: e.message }));
       return true;

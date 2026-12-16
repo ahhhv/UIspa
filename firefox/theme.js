@@ -31,6 +31,8 @@
   }
 
   // ------------------------------------------------------------ utilidades
+  // Calidad de una versión: core.js, compartido con el segundo plano
+  const { qualityOf, matchesPref } = globalThis.__uispaCore || {};
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   function h(tag, attrs = {}, ...kids) {
@@ -1022,29 +1024,7 @@
   }
 
   // ------------------------------------------------------------ calidad preferida
-  // Se lee de «WEB-DL 1080p: mkv (x264-AAC)» y de los datos de la versión.
-  function qualityOf(text) {
-    const t = String(text || "").toLowerCase();
-    const res = /2160p|\b4k\b|\buhd\b/.test(t) ? "2160" : /1080[pi]/.test(t) ? "1080" : /720p/.test(t) ? "720" : "sd";
-    const src = /reescal|upscal/.test(t) ? "upscale"
-      : /remux/.test(t) ? "remux"
-      : /web[ ._-]?dl/.test(t) ? "webdl"
-      : /web[ ._-]?rip/.test(t) ? "webrip"
-      : /b[dr][ ._-]?rip|blu[ ._-]?ray|\bbd\b/.test(t) ? "bdrip"
-      : /hdtv/.test(t) ? "hdtv"
-      : /dvd/.test(t) ? "dvdrip" : null;
-    const codec = /\bav1\b/.test(t) ? "av1"
-      : /x265|h\.?265|hevc/.test(t) ? "x265"
-      : /x264|h\.?264|\bavc\b/.test(t) ? "x264"
-      : /xvid|divx/.test(t) ? "xvid" : null;
-    return { res, src, codec };
-  }
-  // Encaja si cumple todas las categorías marcadas (una categoría sin marcar vale
-  // todo; si la versión no dice su origen o su códec, eso no la descarta)
-  function matchesPref(q, pref) {
-    const cats = ["res", "src", "codec"].filter((k) => pref?.[k]?.length);
-    return cats.length > 0 && cats.every((k) => q[k] == null || pref[k].includes(q[k]));
-  }
+  // (qualityOf y matchesPref vienen de core.js: arriba del todo)
   function markPreferred(win) {
     if (!ext?.storage) return;
     const apply = (pref) => {

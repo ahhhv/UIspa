@@ -58,7 +58,10 @@
     return { configured: true, titles: data };
   }
 
-  api.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  globalThis.__uispaHs = { byImdb };
+
+  api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    if (globalThis.__uispaRefuse(msg, sender)) return;
     if (msg?.action === "hs-imdb") {
       byImdb(msg.imdb).then((r) => sendResponse({ ok: true, ...r }), (e) => sendResponse({ ok: false, error: e.message }));
       return true;

@@ -115,7 +115,8 @@
     return out;
   }
 
-  api.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    if (globalThis.__uispaRefuse(msg, sender)) return;
     if (msg?.action === "media-taste") {
       taste().then(sendResponse, (e) => sendResponse({ configured: true, error: e.message, genres: {}, directors: {}, decades: {}, owned: [] }));
       return true;

@@ -114,7 +114,8 @@
     return data;
   }
 
-  api.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    if (globalThis.__uispaRefuse(msg, sender)) return;
     if (msg?.action === "tmdb-similar") {
       similar(msg.query || {}).then(sendResponse, (e) => sendResponse({ configured: true, error: e.message, list: [] }));
       return true;

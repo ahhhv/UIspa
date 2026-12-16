@@ -112,7 +112,8 @@
     return out;
   }
 
-  api.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    if (globalThis.__uispaRefuse(msg, sender)) return;
     if (msg?.action === "omdb-info") {
       info(msg.query || {}).then(sendResponse, (e) => sendResponse({ configured: true, error: e.message }));
       return true;

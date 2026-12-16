@@ -217,6 +217,8 @@ Si tú o tu familia pedís películas y series en [Seerr](https://seerr.dev/), U
 4. En la barra de arriba sale **🙋 Peticiones** con un contador de las que ya están en Hispashare. Al abrirla ves cada petición (quién la pidió y cuándo) con la versión de tu calidad ya elegida (★); puedes cambiarla en el desplegable.
 5. **📥 Mandar al NAS** la envía a Download Station como siempre (con la carpeta, la comprobación y los reintentos). Si además tienes configurada la descarga remota (aMule, aMuTorrent, Rucio, Mularr) o eMule, salen en el menú **▾** de al lado; si no tienes NAS, el botón grande es el primero de ellos. Solo el NAS y la descarga remota la marcan como «Enviada», porque son los que confirman que han recibido los enlaces. Lo que aún no está en Hispashare se queda como «Todavía no está» y se vuelve a mirar cada media hora.
 
+**Sin abrir Hispashare:** UIspa busca las peticiones cada hora en segundo plano y pone en su icono un número verde con las que ya se pueden bajar; al pulsarlo se abre «🙋 Peticiones», ya buscado. Si alguna descarga ha fallado en el NAS, el icono enseña eso primero (en rojo). Se apaga en **Ajustes → 🙋 Seerr → Aviso en el icono**.
+
 En Seerr no se cambia nada: cuando la descarga llega a tu servidor, Seerr marca la petición como disponible (y avisa a quien la pidió) y desaparece sola de la lista.
 
 El token es personal y se guarda solo en tu navegador. La API tiene un límite de consultas por hora, compartido con cualquier otro programa que use el mismo token (como [hispashare-torznab](https://github.com/ahhhv/hispashare-torznab)); UIspa hace como mucho una consulta por petición cada media hora y guarda las respuestas.
@@ -225,7 +227,7 @@ El token es personal y se guarda solo en tu navegador. La API tiene un límite d
 
 En los ajustes, pestaña **💾 Copia de seguridad**, puedes **exportar** toda la configuración de UIspa a un archivo e **importarla** en otro navegador u ordenador (de Chrome a Firefox, por ejemplo). Va todo: apariencia, calidad preferida, servidores, NAS (con la carpeta de cada serie y las recientes), descarga remota, favoritos y las listas de «¿Qué veo esta noche?».
 
-- Las contraseñas y claves (NAS, descarga remota, Plex, Jellyfin, Emby, Kodi, TMDB y OMDb) solo van si marcas **Incluir contraseñas y claves**, y van sin cifrar: guarda ese archivo con cuidado. Si el archivo no las lleva, al importar se quedan las que ya tengas en ese navegador.
+- Las contraseñas y claves (NAS, descarga remota, Plex, Jellyfin, Emby, Kodi, Seerr, Hispashare, TMDB y OMDb) solo van si marcas **Incluir contraseñas y claves**, y entonces van **cifradas con una contraseña que eliges** (AES-GCM, clave derivada con PBKDF2). Al importar te la pide; sin ella, la copia se importa igual pero sin las claves, y se quedan las que ya tengas en ese navegador. Las copias de versiones anteriores, con las claves sin cifrar, se siguen pudiendo importar.
 - Importar **sustituye** la configuración, los favoritos y las listas de ese navegador por los del archivo. Después te pide con un clic los permisos para conectar con tus servidores.
 
 ## Privacidad
@@ -233,7 +235,7 @@ En los ajustes, pestaña **💾 Copia de seguridad**, puedes **exportar** toda l
 - UIspa no recoge ni envía datos a ningún servidor propio ni de terceros. En Firefox lo declara así en su instalación (`data_collection_permissions: none`).
 - Solo se comunica con Hispashare, para obtener los enlaces que ya ofrece la web, con tu servidor Plex, Jellyfin, Emby o Kodi, tu NAS Synology y tu descarga remota (aMule, aMuTorrent, Rucio o Mularr) si los configuras.
 - Los favoritos se guardan donde elijas: en el almacenamiento sincronizado del navegador (viajan con tu cuenta de Firefox o de Google) o solo en tu navegador. Nunca van a ningún servidor de UIspa.
-- Las direcciones, credenciales y contraseñas se guardan únicamente en tu navegador; la contraseña del NAS viaja en el cuerpo de la petición, nunca en la dirección. Las consultas salen de la extensión, no de la página, así que la web nunca las ve. Del servidor solo se usan el tamaño y la resolución de los archivos, nunca sus rutas.
+- Las direcciones, credenciales y contraseñas se guardan únicamente en tu navegador; la contraseña del NAS viaja en el cuerpo de la petición, nunca en la dirección. Las consultas salen de la extensión, no de la página, así que la web nunca las ve; los scripts que UIspa mete en Hispashare tampoco leen las claves, y las órdenes de probar conexiones solo se aceptan desde la página de ajustes. Si una dirección va por `http` fuera de tu red de casa (donde la contraseña viajaría sin cifrar), los ajustes lo avisan. Del servidor solo se usan el tamaño y la resolución de los archivos, nunca sus rutas.
 
 ## Permisos
 
@@ -254,6 +256,8 @@ chrome/           Extensión para Chrome (Manifest V3)
 firefox/          Extensión para Firefox (Manifest V2, firmada por Mozilla)
 safari/           Extensión para Safari (experimental)
 build-safari.sh   Genera el proyecto de Xcode de la versión de Safari
+scripts/sync.sh   Copia el código común de chrome/ a firefox/ y safari/
+tests/            Pruebas con todos los servicios simulados
 updates.json      Aviso de actualizaciones para Firefox
 ```
 
@@ -274,9 +278,11 @@ Las tres versiones comparten el mismo código; solo cambian el manifiesto y el s
 | `trailer.js`, `tmdb-bg.js` | Botón del tráiler en la ficha y conexión opcional con TMDB |
 | `ratings.js`, `omdb-bg.js` | Más valoraciones en la ficha (TMDB, Rotten Tomatoes, Metacritic, premios) y mapa de calor de capítulos (OMDb) |
 | `peticiones.js`, `seerr-bg.js`, `hispashare-bg.js` | «🙋 Peticiones»: lo pedido en Seerr, buscado en Hispashare y listo para mandar al NAS |
+| `peticiones-bg.js` | Peticiones en segundo plano: búsqueda cada hora y número en el icono |
+| `core.js` | Funciones comunes a la página y al segundo plano: calidad de cada versión y búsqueda de las peticiones |
 | `plex-search.js` | En las búsquedas, si ya lo tienes en tu servidor y en qué calidad |
 | `immersive.css`, `spotlight.js` | Diseño Inmersivo y su buscador tipo Spotlight |
-| `setup-bg.js` | Abre el asistente de configuración al instalar |
+| `setup-bg.js` | Asistente al instalar, número del icono y qué está configurado (sin pasar las claves a la página) |
 | `offscreen.html`, `offscreen.js` | Solo Chrome: copia al portapapeles desde segundo plano |
 | `options.html`, `options.js`, `options.css` | Página de ajustes y asistente de configuración |
 
@@ -440,13 +446,25 @@ Para probar cambios sin empaquetar:
 - **Chrome:** `chrome://extensions` → **Modo de desarrollador** → **Cargar descomprimida** → carpeta `chrome/`. Tras cada cambio, pulsa ↻.
 - **Firefox:** `about:debugging` → **Este Firefox** → **Cargar complemento temporal** → archivo `firefox/manifest.json`. Se quita al cerrar Firefox.
 
-El código común (rediseño, botones y marcas) es idéntico en las tres carpetas: si cambias algo, cópialo a todas.
+El código común (rediseño, botones y marcas) es idéntico en las tres carpetas. Trabaja en `chrome/` y cópialo a las otras dos con `scripts/sync.sh` (con `--check` solo comprueba que estén al día). Cada navegador conserva lo suyo: el manifiesto, `background.js`, los iconos y, en Chrome, `offscreen.*`.
 
 - **Safari:** con Safari 26 o posterior puedes probar sin Xcode en **Ajustes → Desarrollador → Añadir extensión temporal** → carpeta `safari/`. Se quita al cerrar Safari.
 
+### Pruebas
+
+En `tests/` hay pruebas de la extensión de Chrome con todos los servicios simulados (la web y la API de Hispashare, Seerr, Download Station, Plex y aMuTorrent; datos inventados): Peticiones, el contador del icono, los reintentos del NAS, las marcas de la ficha, los ajustes y la copia cifrada, los favoritos y las actualizaciones.
+
+```
+cd tests
+npm install
+npx playwright install chromium
+npm test            # las pruebas
+npm run check       # carpetas al día + lint de Firefox + pruebas
+```
+
 ### Publicar una versión nueva
 
-1. Sube el número de versión en `chrome/manifest.json`, `firefox/manifest.json` y `safari/manifest.json`.
+1. Sube el número de versión en `chrome/manifest.json`, `firefox/manifest.json` y `safari/manifest.json`, y pasa `npm run check` en `tests/`.
 2. Empaqueta Firefox: comprime el **contenido** de `firefox/` (no la carpeta) en un `.xpi`. Súbelo a firmar en [addons.mozilla.org](https://addons.mozilla.org/developers/) → UIspa → **Upload a New Version**, y descarga el firmado.
 3. Empaqueta Chrome: comprime la carpeta `chrome/` renombrada a `UIspa` como `UIspa-chrome.zip`.
 4. Crea una Release con la etiqueta `X.Y.Z` (sin «v», por ejemplo `4.9.0`) y adjunta `UIspa-chrome.zip` y el firmado renombrado a `UIspa-firefox.xpi`.

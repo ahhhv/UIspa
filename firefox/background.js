@@ -32,7 +32,12 @@ api.commands.onCommand.addListener(async (command) => {
 });
 
 // El botón de la barra abre los ajustes
-api.browserAction.onClicked.addListener(() => api.runtime.openOptionsPage());
+// (con peticiones de Seerr listas para bajar, el número verde: lleva a Peticiones)
+api.browserAction.onClicked.addListener(async () => {
+  const st = await globalThis.__uispaBadge?.state?.().catch(() => ({})) || {};
+  if (st.req && !st.ds) api.tabs.create({ url: "https://www.hispashare.org/#peticiones" });
+  else api.runtime.openOptionsPage();
+});
 
 // Copia de respaldo: el content script puede perder el "gesto de usuario"
 // tras esperar la petición AJAX; el background tiene clipboardWrite.

@@ -51,6 +51,7 @@
         "*://*.hispashare.com/*"
       ],
       "js": [
+        "core.js",
         "theme.js"
       ],
       "run_at": "document_end"

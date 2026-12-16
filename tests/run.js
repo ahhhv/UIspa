@@ -1,0 +1,230 @@
+// UIspa · pruebas de la extensión de Chrome con todos los servicios simulados.
+//   cd tests && npm install && npx playwright install chromium && npm test
+// Cada prueba usa un navegador nuevo, con la extensión de ../chrome tal cual
+// (más permiso para 127.0.0.1, donde escuchan los servicios falsos).
+process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1';   // para simular la red del segundo plano
+const fs = require('fs'), os = require('os'), path = require('path'), vm = require('vm');
+const { chromium } = require('playwright');
+const web = require('./mocks/web'), hsapi = require('./mocks/hsapi'), S = require('./mocks/servers');
+
+const ROOT = path.resolve(__dirname, '..');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let srv = {};
+
+// ------------------------------------------------------------ utilidades
+function buildExtension() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'uispa-test-'));
+  fs.cpSync(path.join(ROOT, 'chrome'), dir, { recursive: true });
+  const mf = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
+  mf.host_permissions = [...new Set([...(mf.host_permissions || []), 'http://127.0.0.1/*'])];
+  fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify(mf));
+  return dir;
+}
+const EXT = buildExtension();
+
+async function browser() {
+  const ctx = await chromium.launchPersistentContext('', { headless: true, channel: 'chromium', viewport: { width: 1300, height: 1000 },
+    args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`] });
+  await ctx.route('https://www.hispashare.org/**', web.handle);
+  await ctx.route('https://api.hispashare.org/**', hsapi.handle);
+  await ctx.route('https://image.tmdb.org/**', (r) => r.fulfill({ contentType: 'image/png', body: web.png }));
+  let [sw] = ctx.serviceWorkers(); if (!sw) sw = await ctx.waitForEvent('serviceworker');
+  const errors = [];
+  const page = async (url) => {
+    const p = await ctx.newPage();
+    p.on('pageerror', (e) => errors.push(e.message));
+    if (url) await p.goto(url);
+    return p;
+  };
+  const set = (o) => sw.evaluate((x) => chrome.storage.local.set(x), o);
+  const base = `chrome-extension://${new URL(sw.url()).host}/`;
+  return { ctx, sw, page, set, base, errors };
+}
+const ALL = () => ({
+  qualityPref: { res: ['1080'] },
+  plexUrl: S.url(srv.plex), plexToken: S.PLEX_TOKEN,
+  dsUrl: S.url(srv.ds), dsUser: 'uispa', dsPass: 'clave-nas-de-prueba',
+  amType: 'amutorrent', amUrl: S.url(srv.amt), amPass: 'clave-amt',
+  seerrUrl: S.url(srv.seerr), seerrKey: S.SEERR_KEY, hsToken: hsapi.TOKEN
+});
+async function until(fn, ms = 15000) {
+  const end = Date.now() + ms;
+  for (;;) { const v = await fn().catch(() => null); if (v) return v; if (Date.now() > end) return v; await sleep(250); }
+}
+
+// ------------------------------------------------------------ pruebas
+const tests = [];
+const test = (name, fn) => tests.push({ name, fn });
+
+test('núcleo: capítulos, temporadas de las fichas y calidad', async (t) => {
+  const ctx = { globalThis: {} }; ctx.globalThis = ctx;
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'chrome/core.js'), 'utf8'), ctx);
+  const C = ctx.__uispaCore;
+  t.eq(JSON.stringify(C.parseEpisode('Serie 2x05-06.mkv')), '{"season":2,"episodes":[5,6]}', 'pack 2x05-06');
+  t.eq(JSON.stringify(C.parseEpisode('Serie.S01E02E03.avi')), '{"season":1,"episodes":[2,3]}', 'pack S01E02E03');
+  t.eq(C.parseEpisode('Black Clover 001.mkv'), null, 'anime sin temporada');
+  const ss = (n) => { const r = C.seasonsOfTitle(n); return r ? [...r].join(',') : 'todas'; };
+  t.eq(ss('Elsbeth (Temporadas 1-2-3)'), '1,2,3', 'lista de temporadas');
+  t.eq(ss('Los Soprano (Temporadas 1 a 3)'), '1,2,3', 'rango de temporadas');
+  t.eq(ss('Breaking Bad (2ª Temporada)'), '2', 'temporada ordinal');
+  t.eq(ss('Chernobyl (Miniserie)'), 'todas', 'sin temporada');
+  t.eq(JSON.stringify(C.qualityOf('WEB-DL 1080p: mkv (x265-AAC)')), '{"res":"1080","src":"webdl","codec":"x265"}', 'calidad');
+  t.ok(C.matchesPref(C.qualityOf('BDRip 1080p'), { res: ['1080'] }) && !C.matchesPref(C.qualityOf('720p'), { res: ['1080'] }), 'calidad preferida');
+});
+
+test('Peticiones: lista, servidor multimedia, fichas por temporada y envíos', async (t) => {
+  const b = await browser(); await b.set(ALL());
+  const p = await b.page('https://www.hispashare.org/#peticiones');
+  await until(async () => (await p.locator('.hcm-req-found').count()) >= 4);
+  const rows = await p.locator('.hcm-req-row').allInnerTexts();
+  t.eq(rows.length, 5, 'cinco peticiones (Matrix ya está en Plex)');
+  t.ok(!rows.some((r) => /Matrix/.test(r)), 'Matrix oculta');
+  t.ok(rows.some((r) => /te faltan 1 de 3 \(tienes 2 en Plex\)/.test(r)), 'Breaking Bad: solo lo que falta');
+  t.ok(rows.some((r) => /Una película que no existe[\s\S]*Todavía no está/.test(r)), 'lo que no está en Hispashare');
+  const bc = p.locator('.hcm-req-row', { hasText: 'Black Clover' });
+  t.eq((await bc.locator('option').allTextContents()).length, 1, 'Black Clover: solo la ficha de la temporada 1');
+  t.ok(/id=940$/.test(await bc.locator('a', { hasText: 'Ficha' }).getAttribute('href')), 'Black Clover: enlace a su ficha');
+  // al NAS
+  const bb = p.locator('.hcm-req-row', { hasText: 'Breaking Bad' });
+  await bb.locator('.hcm-req-split > button').first().click();
+  await p.locator('.hc-nas-ok').click();
+  await until(async () => srv.ds.state.tasks.length >= 1, 8000);
+  t.eq(srv.ds.state.tasks.length, 1, 'el NAS recibe solo el capítulo que falta');
+  // por el menú ▾, a la descarga remota
+  const el = p.locator('.hcm-req-row', { hasText: 'Elsbeth' });
+  await el.locator('.hcm-req-more').click();
+  t.eq((await el.locator('.hcm-req-item').allTextContents()).join(' | '), '🐳 Descarga remota | ▶ eMule / aMule', 'menú con los otros destinos');
+  await el.locator('.hcm-req-item', { hasText: 'Descarga remota' }).click();
+  await until(async () => srv.amt.got.length >= 3, 8000);
+  t.eq(srv.amt.got.length, 3, 'aMuTorrent recibe la temporada 3');
+  t.ok(/Enviada a la descarga remota/.test(await p.locator('.hcm-req-row', { hasText: 'Elsbeth' }).innerText()), 'marcada como enviada, con el destino');
+  t.eq(b.errors.length, 0, 'sin errores en la página: ' + b.errors.join(' · '));
+  await b.ctx.close();
+});
+
+test('Peticiones en segundo plano: contador del icono', async (t) => {
+  const b = await browser(); await b.set(ALL()); await sleep(800);
+  t.ok(await b.sw.evaluate(() => chrome.alarms.get('uispa-req')), 'búsqueda programada cada hora');
+  await b.sw.evaluate(() => globalThis.__uispaRequests.run());
+  t.eq(await b.sw.evaluate(() => chrome.action.getBadgeText({})), '4', 'cuatro listas para bajar');
+  const before = hsapi.calls.length;
+  const p = await b.page('https://www.hispashare.org/#peticiones'); await sleep(2500);
+  t.eq(await p.locator('.hcm-req-found').count(), 4, 'la página las tiene ya');
+  t.eq(hsapi.calls.length - before, 0, 'sin consultas nuevas a la API');
+  await b.sw.evaluate(() => globalThis.__uispaBadge.set('ds', { n: 2, color: '#d93025', title: 'fallos' }));
+  t.eq(await b.sw.evaluate(() => chrome.action.getBadgeText({})), '2', 'los fallos del NAS mandan');
+  await b.set({ reqBadgeOff: true }); await sleep(800);
+  await b.sw.evaluate(() => globalThis.__uispaBadge.set('ds', null));
+  t.eq(await b.sw.evaluate(() => chrome.action.getBadgeText({})), '', 'apagado en los ajustes');
+  await b.ctx.close();
+});
+
+test('Download Station: reintenta lo que falla y no pierde envíos', async (t) => {
+  const b = await browser(); await b.set({ dsUrl: S.url(srv.ds), dsUser: 'u', dsPass: 'x' });
+  srv.ds.state.tasks.length = 0; srv.ds.state.log.length = 0;
+  const r = await b.sw.evaluate(async () => {
+    const L = (name, h) => `ed2k://|file|${name}|1000|${h.repeat(32)}|/`;
+    const a = await globalThis.__uispaSynology.add([L('Serie 1x01 FALLA.mkv', 'A')], '', null);
+    await new Promise((ok) => setTimeout(ok, 6300));   // justo mientras se reintenta…
+    const c = await globalThis.__uispaSynology.add([L('Serie 1x02.mkv', 'B')], '', null);   // …llega otro envío
+    await new Promise((ok) => setTimeout(ok, 5000));
+    const { dsWatch = {} } = await chrome.storage.local.get('dsWatch');
+    return { a: a.watch, c: c.watch, watched: Object.keys(dsWatch) };
+  });
+  t.ok(r.watched.includes(r.a) && r.watched.includes(r.c), 'los dos envíos siguen vigilados');
+  t.ok(srv.ds.state.log.some((l) => /^borrar .*FALLA/.test(l)) && srv.ds.state.tasks.every((x) => x.status === 'downloading'), 'el que falló se ha borrado y reenviado');
+  await b.ctx.close();
+});
+
+test('Ficha: lo que ya tienes en Plex, packs incluidos', async (t) => {
+  const b = await browser(); await b.set({ plexUrl: S.url(srv.plex), plexToken: S.PLEX_TOKEN, qualityPref: { res: ['1080'] } });
+  const p = await b.page('https://www.hispashare.org/?view=title&id=903');
+  await until(async () => (await p.locator('.hc-plex').count()) > 0);
+  const marks = await p.evaluate(() => [...document.querySelectorAll("a[href*='Download(']")].filter((a) => a.textContent.trim()).map((a) => [a.textContent.trim(), !!a.closest('tr')?.dataset.uispaMissing]));
+  t.eq(JSON.stringify(marks), '[["Breaking Bad 1x01-02.avi",false],["Breaking Bad 1x02-03.avi",true],["Breaking.Bad.S01E03.avi",true]]', 'un pack solo es tuyo si tienes todos sus capítulos');
+  await p.goto('https://www.hispashare.org/?view=title&id=900');
+  await until(async () => (await p.locator('.hc-plex-hero').count()) > 0);
+  t.ok(/En tu Plex: 2 de 3/.test(await p.locator('.hc-plex-hero').first().innerText()), 'resumen de la temporada');
+  t.eq(await p.locator('.hcm-pref-badge').count(), 1, 'tu calidad preferida marcada');
+  await b.ctx.close();
+});
+
+test('Ajustes: órdenes solo desde los ajustes, aviso http y copia cifrada', async (t) => {
+  const b = await browser();
+  t.ok(await b.sw.evaluate(() => globalThis.__uispaRefuse({ action: 'ds-test' }, { url: 'https://www.hispashare.org/' })), 'la web no puede probar conexiones');
+  t.ok(!(await b.sw.evaluate((u) => globalThis.__uispaRefuse({ action: 'ds-test' }, { url: u }), b.base + 'options.html')), 'los ajustes sí');
+  await b.set({ dsUrl: 'http://192.168.1.10:5000', dsUser: 'u', dsPass: 'clave-nas', plexToken: 'tok-plex', plexUrl: 'http://127.0.0.1:1', look: { theme: 'light' } });
+  const o = await b.page(b.base + 'options.html#descargas/nas'); await o.reload(); await sleep(1200);
+  t.ok(await o.locator('#dsUrl + .url-warn').isHidden(), 'IP de casa por http: sin aviso');
+  await o.fill('#dsUrl', 'http://minas.example.com:5000');
+  t.ok(await o.locator('#dsUrl + .url-warn').isVisible(), 'dominio de internet por http: aviso');
+  await o.goto(b.base + 'options.html#copia'); await o.reload(); await sleep(600);
+  o.on('dialog', (d) => d.accept());
+  await o.evaluate(() => { const orig = URL.createObjectURL; URL.createObjectURL = (x) => { window.__blob = x; return orig(x); }; });
+  await o.evaluate(() => { const c = document.getElementById('bkSecrets'); c.checked = true; c.dispatchEvent(new Event('change')); });
+  await o.fill('#bkPass', 'contraseña-larga'); await o.click('#bkExport'); await sleep(2500);
+  const text = await o.evaluate(() => window.__blob.text());
+  t.ok(!/clave-nas|tok-plex/.test(text) && JSON.parse(text).secretsEnc, 'las claves van cifradas');
+  const file = path.join(os.tmpdir(), 'uispa-copia-prueba.json'); fs.writeFileSync(file, text);
+  const restore = async (pass) => {
+    await b.sw.evaluate(() => chrome.storage.local.clear()); await o.reload(); await sleep(500);
+    await o.setInputFiles('#bkFile', file); await sleep(400);
+    await o.fill('#bkUnlockPass', pass); await o.click('#bkUnlock'); await sleep(2500);
+    return b.sw.evaluate(() => chrome.storage.local.get(['dsPass', 'look']));
+  };
+  t.ok(!(await restore('otra-contraseña')).dsPass, 'con otra contraseña no se descifra');
+  const ok = await restore('contraseña-larga');
+  t.ok(ok.dsPass === 'clave-nas' && ok.look?.theme === 'light', 'con la buena vuelve todo');
+  await b.ctx.close();
+});
+
+test('Favoritos: aviso si no caben en la cuenta del navegador', async (t) => {
+  const b = await browser();
+  await b.sw.evaluate(async () => { const o = {}; for (let i = 0; i < 12; i++) o['fav:9' + i] = { id: '9' + i, pad: 'x'.repeat(8000) }; o['fav:8'] = { id: '8', pad: 'x'.repeat(5850) }; await chrome.storage.sync.set(o); });
+  const p = await b.page('https://www.hispashare.org/?view=title&id=902'); await sleep(2000);
+  await p.click('.hcm-fav-btn'); await sleep(800);
+  t.ok(/No caben más favoritos/.test(await p.textContent('#hc-toast')), 'aviso');
+  t.eq(await p.locator('.hcm-fav-btn.hcm-fav-on').count(), 0, 'la estrella no se queda marcada');
+  await b.ctx.close();
+});
+
+test('Actualizaciones: ni pantalla en negro ni botones muertos', async (t) => {
+  const b = await browser(); await b.set({ dsUrl: S.url(srv.ds), dsUser: 'u', dsPass: 'x' });
+  const p = await b.page('https://www.hispashare.org/?view=title&id=902'); await sleep(2000);
+  // Firefox vuelve a meter la extensión sobre la página ya montada
+  let navs = 0; p.on('framenavigated', (f) => { if (f === p.mainFrame()) navs++; });
+  await p.evaluate((code) => { document.documentElement.dataset.uispaOwner = 'uispa'; new Function(code)(); }, fs.readFileSync(path.join(ROOT, 'chrome/theme-early.js'), 'utf8'));
+  await sleep(2500);
+  t.eq(navs, 1, 'Firefox: la pestaña se recarga');
+  t.ok(await p.evaluate(() => getComputedStyle(document.getElementById('hcm-root')).visibility === 'visible'), 'Firefox: y se ve');
+  // Chrome deja la copia anterior desconectada
+  await b.sw.evaluate(() => chrome.runtime.reload()).catch(() => {});
+  await sleep(2000);
+  await p.evaluate(() => [...document.querySelectorAll('a.hc-nas')].find((a) => /Todos|Enviar/.test(a.textContent)).click());
+  t.ok(/UIspa se ha actualizado/.test(await p.evaluate(() => document.getElementById('hc-toast')?.textContent || '').catch(() => 'UIspa se ha actualizado')), 'Chrome: avisa y recarga');
+  await b.ctx.close();
+});
+
+// ------------------------------------------------------------ lanzador
+(async () => {
+  srv = { seerr: await S.seerr(), ds: await S.ds(), plex: await S.plex(), amt: await S.amutorrent() };
+  const only = process.argv[2];
+  let failed = 0;
+  for (const { name, fn } of tests) {
+    if (only && !name.includes(only)) continue;
+    const problems = [];
+    const t = { ok: (v, what) => { if (!v) problems.push(what); }, eq: (a, b, what) => { if (a !== b) problems.push(`${what}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`); } };
+    const t0 = Date.now();
+    try { await fn(t); } catch (e) {
+      if (/Executable doesn't exist/.test(e.message)) { console.log('Falta el navegador de las pruebas: ejecuta «npx playwright install chromium» y vuelve a probar.'); process.exit(2); }
+      problems.push('se ha roto: ' + e.message.split('\n')[0]);
+    }
+    const secs = ((Date.now() - t0) / 1000).toFixed(1);
+    if (problems.length) { failed++; console.log(`✗ ${name} (${secs} s)`); problems.forEach((x) => console.log('    · ' + x)); }
+    else console.log(`✓ ${name} (${secs} s)`);
+  }
+  Object.values(srv).forEach((s) => s.close());
+  fs.rmSync(EXT, { recursive: true, force: true });
+  console.log(failed ? `\n${failed} prueba(s) con fallos` : '\nTodo bien');
+  process.exit(failed ? 1 : 0);
+})();

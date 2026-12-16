@@ -441,6 +441,10 @@
     </div>
     <div id="hsStatus" role="status"></div>
     <p class="muted small">El token es personal: no lo compartas. Se guarda solo en este navegador, únicamente se envía a la API de Hispashare y nunca se muestra en la consola. La API tiene un límite de consultas por hora, compartido con cualquier otro programa que use el mismo token; UIspa hace como mucho una consulta por petición cada media hora.</p>
+
+    <h3>Aviso en el icono</h3>
+    <label class="check"><input id="reqBadge" type="checkbox" checked> Buscar las peticiones cada hora y poner en el icono de UIspa cuántas se pueden bajar ya</label>
+    <p class="muted small">Funciona aunque no tengas Hispashare abierto. Con el número verde, al pulsar el icono se abre «🙋 Peticiones»; sin él, estos ajustes. Si alguna descarga ha fallado en el NAS, el icono enseña eso primero (en rojo).</p>
   </section>
 
   <section id="sec-backup">
@@ -450,7 +454,11 @@
     <h3>Exportar</h3>
     <p class="muted small">Va todo: apariencia, calidad preferida, servidores, NAS (con la carpeta de cada serie y las recientes), descarga remota, favoritos y las listas de «¿Qué veo esta noche?».</p>
     <label class="check"><input id="bkSecrets" type="checkbox"> Incluir contraseñas y claves</label>
-    <p class="muted small">Contraseña del NAS y de la descarga remota, token de Plex, clave de Jellyfin, TMDB y OMDb. Van <b>sin cifrar</b>: guarda el archivo con cuidado y no lo compartas. Sin marcarla, al importar se quedan las que ya tengas en ese navegador.</p>
+    <p class="muted small">Contraseñas del NAS, Kodi y la descarga remota, token de Plex y de Hispashare, claves de Jellyfin, Emby, Seerr, TMDB y OMDb. Van <b>cifradas con la contraseña que elijas</b>: sin ella, la copia se puede importar igual, pero sin las claves. Sin marcarla, al importar se quedan las que ya tengas en ese navegador.</p>
+    <div id="bkPassRow" hidden>
+      <label for="bkPass">Contraseña para cifrar las claves (8 caracteres o más)</label>
+      <input id="bkPass" type="password" autocomplete="new-password" spellcheck="false">
+    </div>
     <div class="actions">
       <button id="bkExport" type="button">💾 Exportar a un archivo</button>
     </div>
@@ -460,6 +468,14 @@
     <input id="bkFile" type="file" accept=".json,application/json" hidden>
     <div class="actions">
       <button id="bkImport" type="button" class="ghost">📂 Importar desde un archivo…</button>
+    </div>
+    <div id="bkUnlockBox" hidden>
+      <label for="bkUnlockPass">Contraseña de la copia</label>
+      <input id="bkUnlockPass" type="password" autocomplete="off" spellcheck="false">
+      <div class="actions">
+        <button id="bkUnlock" type="button">🔓 Descifrar e importar</button>
+        <button id="bkNoKeys" type="button" class="ghost">Importar sin las claves</button>
+      </div>
     </div>
     <div id="bkStatus" role="status"></div>
     <div class="actions" id="bkPermsBox" hidden>

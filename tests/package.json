@@ -1,0 +1,14 @@
+{
+  "name": "uispa-tests",
+  "private": true,
+  "description": "Pruebas de UIspa: la extensión de Chrome con todos los servicios simulados",
+  "scripts": {
+    "test": "node run.js",
+    "lint": "addons-linter --self-hosted ../firefox",
+    "check": "../scripts/sync.sh --check && npm run lint && npm test"
+  },
+  "devDependencies": {
+    "addons-linter": "^7.0.0",
+    "playwright": "1.63.0"
+  }
+}

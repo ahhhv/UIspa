@@ -31,6 +31,25 @@
   }
   globalThis.__uispaToast = toast; // también lo usan media.js y el resto
 
+  // Chrome, al actualizar UIspa, deja en las pestañas abiertas la copia anterior
+  // desconectada: sus botones ya no llegan al segundo plano y no hacían nada
+  // (sin aviso). Al volver a la pestaña o al tocar algo de UIspa, se recarga.
+  const alive = () => { try { return !!api?.runtime?.id; } catch (_) { return false; } };
+  let reloading = false;
+  function reloadStale() {
+    if (reloading) return;
+    reloading = true;
+    toast("UIspa se ha actualizado: recargando la página…");
+    setTimeout(() => location.reload(), 900);
+  }
+  const OURS = ".hc-site-btn, .hc-copy-btn, .hc-nas-pop, .hc-nw, .hc-play, [class*='hcm-req'], [class*='hcm-disc'], .hcm-fav-btn, .hcm-fav-toggle, .hcm-trailer-btn, .hcm-settings-link";
+  document.addEventListener("click", (e) => {
+    if (alive() || !e.target.closest?.(OURS)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    reloadStale();
+  }, true);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !alive()) reloadStale(); });
+
   async function copyText(text) {
     try {
       await navigator.clipboard.writeText(text);
@@ -637,20 +656,25 @@
       const links = pick(g, c.links, kind) || await fetchLinks(g.id, maskFor(g, kind));
       if (!links.length) { toast("No se han encontrado enlaces", true); return; }
       const r = await api.runtime.sendMessage({ action: "am-add", links });
-      const who = r?.target || "la descarga remota";
-      if (!r?.ok) { toast(`${who}: ` + (r?.error || "no se pudo enviar"), true); return; }
-      if (!r.count) { toast(`${who} no ha añadido nada: ` + (r.error || "los enlaces ya estaban en la lista"), true); return; }
-      // Mularr distingue los que ya estaban de los que aMule ha rechazado
-      const extra = r.dup !== undefined
-        ? [r.dup ? `${r.dup} ya estaba${r.dup > 1 ? "n" : ""} en la lista` : "", r.failed ? `${r.failed} rechazado${r.failed > 1 ? "s" : ""} por aMule` : ""].filter(Boolean).join(", ")
-        : r.failed ? `${r.failed} ya estaban en la lista o no son válidos` : "";
-      toast(`🐳 ${r.count === 1 ? "Enviado 1 enlace" : `Enviados ${r.count} enlaces`} a ${who}` + (extra ? ` (${extra})` : ""), !!r.failed);
+      if (!remoteToast(r)) return;
       if (btn.classList.contains("hc-copy-btn")) { btn.textContent = "✔"; setTimeout(() => (btn.textContent = "🐳"), 1500); }
     } catch (e) {
       toast("Error al enviar a la descarga remota: " + e.message, true);
     } finally {
       setBusy(btn, false);
     }
+  }
+  // Aviso tras mandar a la descarga remota (fichas y Peticiones); true si entró algo
+  function remoteToast(r) {
+    const who = r?.target || "la descarga remota";
+    if (!r?.ok) { toast(`${who}: ` + (r?.error || "no se pudo enviar"), true); return false; }
+    if (!r.count) { toast(`${who} no ha añadido nada: ` + (r.error || "los enlaces ya estaban en la lista"), true); return false; }
+    // Mularr distingue los que ya estaban de los que aMule ha rechazado
+    const extra = r.dup !== undefined
+      ? [r.dup ? `${r.dup} ya estaba${r.dup > 1 ? "n" : ""} en la lista` : "", r.failed ? `${r.failed} rechazado${r.failed > 1 ? "s" : ""} por aMule` : ""].filter(Boolean).join(", ")
+      : r.failed ? `${r.failed} ya estaban en la lista o no son válidos` : "";
+    toast(`🐳 ${r.count === 1 ? "Enviado 1 enlace" : `Enviados ${r.count} enlaces`} a ${who}` + (extra ? ` (${extra})` : ""), !!r.failed);
+    return true;
   }
   function enhanceAmule(g) {
     const ui = uiByGroup.get(g.id);
@@ -1057,12 +1081,7 @@
     },
     async remote(links) {
       try {
-        const r = await api.runtime.sendMessage({ action: "am-add", links });
-        const who = r?.target || "la descarga remota";
-        if (!r?.ok) { toast(`${who}: ` + (r?.error || "no se pudo enviar"), true); return false; }
-        if (!r.count) { toast(`${who} no ha añadido nada: ` + (r.error || "los enlaces ya estaban en la lista"), true); return false; }
-        toast(`🐳 ${r.count === 1 ? "Enviado 1 enlace" : `Enviados ${r.count} enlaces`} a ${who}`);
-        return true;
+        return remoteToast(await api.runtime.sendMessage({ action: "am-add", links }));
       } catch (e) { toast("Error al enviar a la descarga remota: " + e.message, true); return false; }
     }
   };

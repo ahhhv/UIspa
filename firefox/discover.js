@@ -120,7 +120,7 @@
     t.anyWatched = t.lib.some((m) => m.watched);
     t.index = new Map();
     for (const m of t.lib) for (const k of m.keys) for (const yy of [m.year - 1, m.year, m.year + 1]) if (!t.index.has(k + "|" + yy)) t.index.set(k + "|" + yy, m);
-    try { t.tmdb = !!(await api.storage.local.get("tmdbKey")).tmdbKey; } catch (_) { t.tmdb = false; }
+    try { t.tmdb = !!(await api.runtime.sendMessage({ action: "uispa-configured" }))?.tmdb; } catch (_) { t.tmdb = false; }
     taste = t;
   }
   const owned = (d) => taste?.owned.has(norm(d.title) + "|" + (Number(d.year) || 0));

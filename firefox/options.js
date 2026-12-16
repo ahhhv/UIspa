@@ -82,6 +82,39 @@ function hostPattern(url) {
   return `${u.protocol}//${u.hostname}/*`;
 }
 
+// ¿Va sin cifrar (http) a algo que no es tu red de casa? Entonces la contraseña o
+// la clave viajarían a la vista por internet. No cuentan las IP privadas, los
+// nombres locales (.local, .lan, sin punto…) ni Tailscale (100.64-127.x, .ts.net),
+// que ya va cifrado.
+function plainOutside(url) {
+  let u;
+  try { u = new URL(/^\w+:\/\//.test(url) ? url : "http://" + url); } catch (_) { return false; }
+  if (u.protocol !== "http:") return false;
+  const h = u.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  if (h === "localhost" || (!h.includes(".") && !h.includes(":"))) return false;
+  if (/\.(local|lan|home|home\.arpa|internal|localdomain|ts\.net)$/.test(h)) return false;
+  const ip = h.split(".");
+  if (ip.length === 4 && ip.every((n) => /^\d{1,3}$/.test(n) && Number(n) <= 255)) {
+    const [a, b] = ip.map(Number);
+    return !(a === 10 || a === 127 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254) || (a === 100 && b >= 64 && b <= 127));
+  }
+  if (h.includes(":")) return !(h === "::1" || /^f[cd]/.test(h) || /^fe80/.test(h));
+  return true;   // un dominio de internet
+}
+// Aviso debajo de cada campo de dirección
+for (const id of ["url", "dsUrl", "amUrl", "seerrUrl"]) {
+  const input = document.getElementById(id);
+  if (!input) continue;
+  const warn = document.createElement("p");
+  warn.className = "url-warn";
+  warn.hidden = true;
+  warn.textContent = "⚠ Esta dirección va por http (sin cifrar) y no es de tu red de casa: la contraseña o la clave viajarían a la vista por internet. Usa https o una VPN como Tailscale.";
+  input.after(warn);
+  const check = () => { warn.hidden = !input.value.trim() || !plainOutside(input.value.trim()); };
+  for (const ev of ["input", "change", "blur"]) input.addEventListener(ev, check);
+  setTimeout(check, 800);   // los valores guardados se rellenan un poco después
+}
+
 // Quita el permiso de una dirección solo si ningún otro servicio configurado
 // (Plex, Jellyfin, NAS, descarga remota) usa ese mismo equipo: el permiso va
 // por equipo, no por puerto, y quitarlo dejaría a los demás sin conexión.
@@ -1037,6 +1070,11 @@ const uiNav = (() => {
     $("hsToken").value = hsToken || "";
     if (hsToken) say("Token guardado.", "ok");
   });
+  api.storage.local.get("reqBadgeOff").then(({ reqBadgeOff }) => { $("reqBadge").checked = !reqBadgeOff; });
+  $("reqBadge").addEventListener("change", async () => {
+    if ($("reqBadge").checked) await api.storage.local.remove("reqBadgeOff");
+    else await api.storage.local.set({ reqBadgeOff: true });
+  });
   $("hsSave").addEventListener("click", async () => {
     const token = $("hsToken").value.trim();
     if (!token) { say("Pega primero tu token (hispashare.org/token).", "err"); return; }
@@ -1085,7 +1123,9 @@ const uiNav = (() => {
 
 // ------------------------------------------------------------ copia de seguridad
 // Archivo JSON con todo lo de storage.local (y storage.sync, donde pueden ir los
-// favoritos), menos las cachés. Las contraseñas y claves solo si se marca la casilla.
+// favoritos), menos las cachés. Las contraseñas y claves solo si se marca la
+// casilla, y entonces cifradas con una contraseña (AES-GCM, clave derivada con
+// PBKDF2): sin ella, la copia sirve igual pero sin las claves.
 {
   const SECRETS = ["plexToken", "jfKey", "embyKey", "kodiPass", "seerrKey", "hsToken", "dsPass", "amPass", "tmdbKey", "omdbKey"];
   // cachés y estado de paso (se rehacen solos): no van en la copia y, al
@@ -1094,13 +1134,45 @@ const uiNav = (() => {
   const say = (msg, cls = "") => { const st = $("bkStatus"); st.className = cls; st.textContent = msg; };
   const version = api.runtime.getManifest().version;
 
+  // ---- cifrado
+  const ITER = 310000;
+  const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+  const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  async function keyFrom(pass, salt) {
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt, iterations: ITER }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+  async function seal(obj, pass) {
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await keyFrom(pass, salt), new TextEncoder().encode(JSON.stringify(obj)));
+    return { v: 1, kdf: "PBKDF2-SHA256", iter: ITER, cipher: "AES-GCM", salt: b64(salt), iv: b64(iv), data: b64(data) };
+  }
+  async function open(box, pass) {
+    const key = await keyFrom(pass, unb64(box.salt));
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(box.iv) }, key, unb64(box.data));
+    return JSON.parse(new TextDecoder().decode(plain));
+  }
+
+  const passRow = $("bkPassRow");
+  $("bkSecrets").addEventListener("change", () => { passRow.hidden = !$("bkSecrets").checked; if (!passRow.hidden) $("bkPass").focus(); });
+
   $("bkExport").addEventListener("click", async () => {
     const withSecrets = $("bkSecrets").checked;
+    const pass = $("bkPass").value;
+    if (withSecrets && pass.length < 8) { say("Para incluir las claves, escribe una contraseña de al menos 8 caracteres: con ella se cifran.", "err"); $("bkPass").focus(); return; }
     const local = await api.storage.local.get(null);
     let sync = {};
     try { if (api.storage.sync) sync = await api.storage.sync.get(null); } catch (_) {}
-    for (const k of Object.keys(local)) if (SKIP(k) || (!withSecrets && SECRETS.includes(k))) delete local[k];
+    const secrets = {};
+    for (const k of Object.keys(local)) {
+      if (SECRETS.includes(k)) { if (withSecrets) secrets[k] = local[k]; delete local[k]; }
+      else if (SKIP(k)) delete local[k];
+    }
     const data = { app: "UIspa", version, exported: new Date().toISOString(), secrets: withSecrets, local, sync };
+    if (withSecrets) {
+      say("Cifrando…");
+      try { data.secretsEnc = await seal(secrets, pass); } catch (e) { say("No se han podido cifrar las claves: " + e.message, "err"); return; }
+    }
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -1109,12 +1181,13 @@ const uiNav = (() => {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    $("bkPass").value = "";
     const favs = Object.keys(local).concat(Object.keys(sync)).filter((k) => k.startsWith("fav:")).length;
-    say(`Exportado${withSecrets ? " con contraseñas y claves" : " sin contraseñas ni claves"} (${favs === 1 ? "1 favorito" : favs + " favoritos"}).`, "ok");
+    say(`Exportado${withSecrets ? " con las contraseñas y claves cifradas (guarda bien la contraseña)" : " sin contraseñas ni claves"} (${favs === 1 ? "1 favorito" : favs + " favoritos"}).`, "ok");
   });
 
   $("bkImport").addEventListener("click", () => $("bkFile").click());
-  let pending = [];
+  let pending = [], locked = null;
   $("bkFile").addEventListener("change", async (e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -1124,14 +1197,48 @@ const uiNav = (() => {
     if (data?.app !== "UIspa" || typeof data.local !== "object") { say("Ese archivo no es una copia de UIspa.", "err"); return; }
     const when = data.exported ? new Date(data.exported).toLocaleString("es-ES", { dateStyle: "medium", timeStyle: "short" }) : "fecha desconocida";
     if (!confirm(`¿Sustituir toda la configuración de UIspa de este navegador por la de la copia (${when}, UIspa ${data.version || "?"})?\n\nSe cambian los ajustes, los favoritos y las listas por los del archivo.`)) return;
+    if (data.secretsEnc) {
+      // las claves van cifradas: se pide la contraseña (o se importa sin ellas)
+      locked = data;
+      $("bkUnlockBox").hidden = false;
+      $("bkUnlockPass").value = "";
+      $("bkUnlockPass").focus();
+      say("Esta copia lleva las contraseñas y claves cifradas: escribe la contraseña con la que la exportaste.");
+      return;
+    }
+    // copias antiguas: las claves sin cifrar dentro de «local»
+    const secrets = {};
+    if (data.secrets) for (const k of SECRETS) if (k in data.local) secrets[k] = data.local[k];
+    await doImport(data, data.secrets ? secrets : null);
+  });
+  async function unlock() {
+    if (!locked) return;
+    let secrets;
+    try { secrets = await open(locked.secretsEnc, $("bkUnlockPass").value); }
+    catch (_) { say("Esa contraseña no es la de la copia.", "err"); $("bkUnlockPass").select(); return; }
+    $("bkUnlockBox").hidden = true;
+    const data = locked; locked = null;
+    await doImport(data, secrets);
+  }
+  $("bkUnlock").addEventListener("click", unlock);
+  $("bkUnlockPass").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); unlock(); } });
+  $("bkNoKeys").addEventListener("click", async () => {
+    if (!locked) return;
+    $("bkUnlockBox").hidden = true;
+    const data = locked; locked = null;
+    await doImport(data, null);
+  });
+
+  // secrets: las claves de la copia, o null para quedarse con las de este navegador
+  async function doImport(data, secrets) {
     try {
       const now = await api.storage.local.get(null);
       const keep = {};
       for (const k of Object.keys(now)) if (SKIP(k)) keep[k] = now[k];
-      // sin claves en el archivo, se quedan las de este navegador
-      if (!data.secrets) for (const k of SECRETS) if (now[k] != null) keep[k] = now[k];
+      if (!secrets) for (const k of SECRETS) if (now[k] != null) keep[k] = now[k];
       const local = { ...data.local };
-      for (const k of Object.keys(local)) if (SKIP(k)) delete local[k];
+      for (const k of Object.keys(local)) if (SKIP(k) || SECRETS.includes(k)) delete local[k];
+      if (secrets) for (const k of SECRETS) if (secrets[k] != null) local[k] = secrets[k];
       await api.storage.local.clear();
       await api.storage.local.set({ ...local, ...keep });
       if (api.storage.sync) {
@@ -1152,7 +1259,7 @@ const uiNav = (() => {
     if (s.omdbKey) origins.add("https://www.omdbapi.com/*");
     pending = [];
     for (const o of origins) { try { if (!(await api.permissions.contains({ origins: [o] }))) pending.push(o); } catch (_) { pending.push(o); } }
-    const note = data.secrets ? "" : " Las contraseñas y claves no venían en el archivo: se han quedado las que ya tenías.";
+    const note = secrets ? "" : " Las contraseñas y claves no venían en el archivo (o no se han descifrado): se han quedado las que ya tenías.";
     if (pending.length) {
       say(`Copia importada.${note} Falta darle permiso a UIspa para conectar con ${pending.map((o) => o.replace(/^\w+:\/\/|\/\*$/g, "")).join(", ")}.`, "ok");
       $("bkPermsBox").hidden = false;
@@ -1160,7 +1267,7 @@ const uiNav = (() => {
       say(`Copia importada.${note} Recargando los ajustes…`, "ok");
       setTimeout(() => location.reload(), 1500);
     }
-  });
+  }
   $("bkPerms").addEventListener("click", async () => {
     let ok = false;
     try { ok = await api.permissions.request({ origins: pending }); } catch (_) {}
