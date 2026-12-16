@@ -249,10 +249,11 @@
         if (m.have) line.append(h("small", { class: "hcm-req-part" }, ` · te faltan ${missing} de ${it.episodes} (tienes ${m.have} en ${m.server})`));
         if (most < missing) line.append(h("small", { class: "hcm-req-part" }, ` · en Hispashare hay ${most} de ${missing}`));
       }
-      if (s) line.append(h("div", { class: "hcm-req-sent" }, `📥 Enviada al NAS el ${fmtDate(s.at)}${s.version ? " · " + s.version : ""}`));
+      if (s) line.append(h("div", { class: "hcm-req-sent" }, `${s.to === "remote" ? "🐳 Enviada a la descarga remota" : "📥 Enviada al NAS"} el ${fmtDate(s.at)}${s.version ? " · " + s.version : ""}`));
       const st = globalThis.__uispaSend?.status?.() || {};
-      const sendBtn = (label, cls, fn) => h("button", { type: "button", class: cls, onclick: async (e) => {
-        const b = e.currentTarget;
+      // Envía la versión elegida; solo el NAS y la descarga remota confirman que
+      // la han recibido, así que solo esos la marcan como «Enviada».
+      const send = async (b, fn, to) => {
         if (b.disabled) return;
         b.disabled = true;
         try {
@@ -260,14 +261,38 @@
           const links = v.links || [];
           if (!links.length) { toast("No se han encontrado los enlaces de esa versión", true); return; }
           const ok = await fn(links, b, v);
-          if (ok) { sent[it.key] = { at: new Date().toISOString(), version: v.name }; saveSent(); paint(); paintBadge(); }
+          if (ok && to) { sent[it.key] = { at: new Date().toISOString(), version: v.name, to }; saveSent(); paint(); paintBadge(); }
         } finally { b.disabled = false; }
-      } }, label);
+      };
+      const sendBtn = (label, cls, fn, to) => h("button", { type: "button", class: cls, onclick: (e) => send(e.currentTarget, fn, to) }, label);
       const info = { title: it.title, originalTitle: it.originalTitle, year: it.type === "tv" ? (it.seasonYear || it.year) : it.year, imdb: it.imdb, type: it.type === "tv" ? "show" : "movie" };
       const S = globalThis.__uispaSend;
-      if (st.nas) acts.append(sendBtn(s ? "📥 Mandar otra vez" : "📥 Mandar al NAS", s ? "hcm-req-ghost" : "hcm-req-main", (l, b) => S.nas(l, info, b)));
-      else if (st.remote) acts.append(sendBtn("🐳 Descarga remota", "hcm-req-main", (l) => S.remote(l)));
-      else if (st.emule) acts.append(sendBtn("▶ eMule", "hcm-req-main", (l) => { S.emule(l); return true; }));
+      // Destinos configurados, en este orden: el primero es el botón grande y
+      // los demás van en el menú ▾
+      const dests = [
+        st.nas && { id: "nas", label: "📥 Mandar al NAS", again: "📥 Mandar otra vez", fn: (l, b) => S.nas(l, info, b), to: "nas" },
+        st.remote && { id: "remote", label: "🐳 Descarga remota", again: "🐳 Mandar otra vez", fn: (l) => S.remote(l), to: "remote" },
+        st.emule && { id: "emule", label: "▶ eMule / aMule", fn: (l) => { S.emule(l); return true; } }
+      ].filter(Boolean);
+      if (dests.length) {
+        const [first, ...rest] = dests;
+        const mainCls = s ? "hcm-req-ghost" : "hcm-req-main";
+        const mainBtn = sendBtn(s && (s.to || "nas") === first.to ? first.again : first.label, mainCls, first.fn, first.to);
+        if (!rest.length) acts.append(mainBtn);
+        else {
+          const menu = h("div", { class: "hcm-req-menu", role: "menu", hidden: true });
+          const toggle = h("button", { type: "button", class: mainCls + " hcm-req-more", title: "Otros destinos", "aria-haspopup": "menu", "aria-expanded": "false",
+            onclick: (e) => { e.stopPropagation(); setMenu(menu.hidden); } }, "▾");
+          const setMenu = (on) => {
+            for (const o of document.querySelectorAll(".hcm-req-menu:not([hidden])")) if (o !== menu) { o.hidden = true; o.parentElement.querySelector(".hcm-req-more")?.setAttribute("aria-expanded", "false"); }
+            menu.hidden = !on; toggle.setAttribute("aria-expanded", String(on));
+            if (on) menu.querySelector("button")?.focus();
+          };
+          for (const d of rest) menu.append(h("button", { type: "button", role: "menuitem", class: "hcm-req-item",
+            onclick: (e) => { const b = e.currentTarget; setMenu(false); send(b, d.fn, d.to); } }, d.label));
+          acts.append(h("div", { class: "hcm-req-split" }, mainBtn, toggle, menu));
+        }
+      }
       acts.append(sendBtn("📋 Copiar", "hcm-req-ghost", (l) => S.copy(l, "")));
       acts.append(h("a", { class: "hcm-req-ghost", href: abs(m.href), target: "_blank", rel: "noopener" }, "Ficha ↗"));
     }
@@ -319,7 +344,15 @@
     if (location.hash === "#peticiones") window.history.replaceState(null, "", location.pathname + location.search);
     document.title = document.title.replace(/^Peticiones · /, "");
   }
-  addEventListener("keydown", (e) => { if (open && e.key === "Escape" && !document.querySelector(".hc-nas-modal, .hcm-disc-modal")) close(); });
+  const openMenu = () => document.querySelector(".hcm-req-menu:not([hidden])");
+  const shutMenu = (m) => { m.hidden = true; const t = m.parentElement.querySelector(".hcm-req-more"); t?.setAttribute("aria-expanded", "false"); return t; };
+  addEventListener("keydown", (e) => {
+    if (!open || e.key !== "Escape") return;
+    const m = openMenu();
+    if (m) { shutMenu(m)?.focus(); return; }
+    if (!document.querySelector(".hc-nas-modal, .hcm-disc-modal")) close();
+  });
+  addEventListener("click", (e) => { const m = openMenu(); if (m && !m.parentElement.contains(e.target)) shutMenu(m); });
   const sync = () => (location.hash === "#peticiones" ? show() : close());
   addEventListener("hashchange", sync);
 

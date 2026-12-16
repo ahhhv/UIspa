@@ -215,7 +215,7 @@ Si tú o tu familia pedís películas y series en [Seerr](https://seerr.dev/), U
 2. UIspa lee las peticiones que aún no están disponibles (pendientes o aprobadas) y busca cada una con la **API oficial de Hispashare** por su código de IMDb, sin adivinar por el título. En las series se queda solo con los capítulos de la temporada pedida.
 3. Antes, mira tu Plex, Jellyfin, Emby o Kodi: lo que ya tienes no sale, aunque Seerr no se haya enterado; y en las series a medias solo ofrece los capítulos que te faltan («te faltan 3 de 10»).
 4. En la barra de arriba sale **🙋 Peticiones** con un contador de las que ya están en Hispashare. Al abrirla ves cada petición (quién la pidió y cuándo) con la versión de tu calidad ya elegida (★); puedes cambiarla en el desplegable.
-5. **📥 Mandar al NAS** la envía a Download Station como siempre (con la carpeta, la comprobación y los reintentos). Lo que aún no está en Hispashare se queda como «Todavía no está» y se vuelve a mirar cada media hora.
+5. **📥 Mandar al NAS** la envía a Download Station como siempre (con la carpeta, la comprobación y los reintentos). Si además tienes configurada la descarga remota (aMule, aMuTorrent, Rucio, Mularr) o eMule, salen en el menú **▾** de al lado; si no tienes NAS, el botón grande es el primero de ellos. Solo el NAS y la descarga remota la marcan como «Enviada», porque son los que confirman que han recibido los enlaces. Lo que aún no está en Hispashare se queda como «Todavía no está» y se vuelve a mirar cada media hora.
 
 En Seerr no se cambia nada: cuando la descarga llega a tu servidor, Seerr marca la petición como disponible (y avisa a quien la pidió) y desaparece sola de la lista.
 
