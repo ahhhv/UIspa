@@ -27,6 +27,10 @@ function manifestFor(browser, base) {
     m.permissions = [...base.permissions, 'offscreen'].sort();
     m.background = { service_worker: 'sw.js' };
   }
+  // Firefox (y Safari) añaden en Manifest V3 «upgrade-insecure-requests», que convierte
+  // en https las peticiones http: al NAS, Plex, Kodi o Seerr de casa fallarían. Se usa
+  // la misma política que Chrome por defecto, sin esa directiva.
+  if (browser !== 'chrome') m.content_security_policy = { extension_pages: "script-src 'self'; object-src 'self'" };
   if (browser === 'firefox') {
     m.icons = pick(base.icons, ['48', '96']);
     m.background = { scripts: bgFor('firefox') };

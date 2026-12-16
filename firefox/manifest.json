@@ -102,6 +102,9 @@
     "open_in_tab": true
   },
   "homepage_url": "https://github.com/ahhhv/UIspa",
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  },
   "background": {
     "scripts": [
       "plex-bg.js",
