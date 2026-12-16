@@ -21,10 +21,15 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const txt = (el) => (el ? el.textContent.replace(/\s+/g, " ").trim() : "");
 
-  // "Brothers 1x01 …", "S01E02", "1x01-02" → { s, e }
+  // "Brothers 1x01 …", "S01E02" → { s, e, eps: [e] }; los packs "1x01-02",
+  // "S01E01E02" o "S01E01-E02" → eps con todos sus capítulos (e es el primero)
   function parseEpisode(name) {
-    const m = name.match(/\b(\d{1,2})x(\d{1,3})\b/i) || name.match(/\bS(\d{1,2})\s*E(\d{1,3})\b/i);
-    return m ? { s: Number(m[1]), e: Number(m[2]) } : null;
+    const m = name.match(/\b(\d{1,2})x(\d{1,3})(?:-(?:\d{1,2}x)?(\d{2,3}))?\b/i) || name.match(/\bS(\d{1,2})\s*E(\d{1,3})(?:-?E(\d{1,3}))?\b/i);
+    if (!m) return null;
+    const s = Number(m[1]), e = Number(m[2]), last = m[3] ? Number(m[3]) : e;
+    const eps = [];
+    if (last > e && last - e < 50) for (let n = e; n <= last; n++) eps.push(n); else eps.push(e);
+    return { s, e, eps };
   }
 
   // "1,44 GB" / "700 MB" → bytes aproximados. Hispashare usa GB de 1024³.
@@ -204,10 +209,12 @@
     const pageEps = new Set();
     const rows = all.map((r) => {
       if (!r.ep) return null;
-      const k = key(r.ep.s, r.ep.e);
-      pageEps.add(k);
-      const v = verdict(r, have.get(k), S, info);
-      if (res.canPlay && playOf.has(k)) v.play = playOf.get(k);
+      // un pack solo está si tienes todos sus capítulos; si falta alguno, «Falta»
+      const ks = r.ep.eps.map((e) => key(r.ep.s, e));
+      ks.forEach((x) => pageEps.add(x));
+      const k = ks[0];
+      const v = verdict(r, ks.every((x) => have.has(x)) ? ks.flatMap((x) => have.get(x)) : null, S, info);
+      if (res.canPlay && playOf.has(k) && v.kind !== "missing") v.play = playOf.get(k);
       if (v.kind === "yes") count(r);
       return v;
     });

@@ -90,9 +90,10 @@
     if (r.status === 401) throw new Error(cfg.pass ? "Clave de API incorrecta" : AMT_401);
     if (r.status === 403) throw new Error("Tu usuario de aMuTorrent no tiene permiso para añadir descargas");
     if (r.status !== 200 || r.data?.type === "error" || r.data?.success === false) throw new Error(why(r, "aMuTorrent no ha aceptado los enlaces"));
-    const results = Array.isArray(r.data?.results) ? r.data.results : [];
-    const failed = results.filter((x) => !x.success);
-    return { ok: true, count: results.length - failed.length, failed: failed.length, error: "" };
+    // sin detalle por enlace, la respuesta correcta vale para todos
+    if (!Array.isArray(r.data?.results)) return { ok: true, count: links.length, failed: 0, error: "" };
+    const failed = r.data.results.filter((x) => !x.success);
+    return { ok: true, count: r.data.results.length - failed.length, failed: failed.length, error: "" };
   }
 
   async function login(cfg, fresh = false) {
@@ -183,10 +184,12 @@
       } else { failed++; error = error || why(r, "Mularr no ha aceptado el enlace"); }
     }
     // Mularr no avisa si aMule rechaza el enlace: se comprueba en su lista de descargas
+    // (si esa comprobación falla, los enlaces ya se mandaron: se dan por buenos)
     let ok = sent;
     if (sent.length) {
-      let have = await mularrHashes(cfg);
-      if (sent.some((h) => !have.has(h))) { await new Promise((r) => setTimeout(r, 1500)); have = await mularrHashes(cfg); }
+      const hashes = () => mularrHashes(cfg).catch(() => new Set());
+      let have = await hashes();
+      if (sent.some((h) => !have.has(h))) { await new Promise((r) => setTimeout(r, 1500)); have = await hashes(); }
       if (have.size) {
         ok = sent.filter((h) => have.has(h));
         const lost = sent.length - ok.length;
@@ -216,9 +219,9 @@
     let r = await call(cfg, "/api/v1/downloads", { method: "POST", token: await login(cfg), body });
     if (r.status === 401) r = await call(cfg, "/api/v1/downloads", { method: "POST", token: await login(cfg, true), body });
     if (r.status !== 202 && r.status !== 207 && r.status !== 200) throw new Error(why(r, "aMule no ha aceptado los enlaces"));
-    const results = Array.isArray(r.data?.results) ? r.data.results : [];
-    const failed = results.filter((x) => !x.ok);
-    return { ok: true, count: results.length - failed.length, failed: failed.length, error: failed[0]?.error?.message || "" };
+    if (!Array.isArray(r.data?.results)) return { ok: true, count: links.length, failed: 0, error: "" };
+    const failed = r.data.results.filter((x) => !x.ok);
+    return { ok: true, count: r.data.results.length - failed.length, failed: failed.length, error: failed[0]?.error?.message || "" };
   }
 
   async function isAmuleApi(cfg) {

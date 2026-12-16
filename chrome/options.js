@@ -1010,8 +1010,10 @@ const uiNav = (() => {
     say("Probando…");
     const r = await api.runtime.sendMessage({ action: "seerr-test", url, key }).catch((e) => ({ ok: false, error: e.message }));
     if (!r?.ok) { say("No funciona: " + (r?.error || "error desconocido"), "err"); return; }
+    const { seerrUrl: prevUrl } = await api.storage.local.get("seerrUrl");
     await api.storage.local.set({ seerrUrl: url, seerrKey: key });
-    await api.storage.local.remove(["seerrList", "seerrMatch"]);
+    // con otro Seerr, lo encontrado y lo enviado del anterior ya no vale
+    await api.storage.local.remove(prevUrl && prevUrl !== url ? ["seerrList", "seerrFound", "seerrSent"] : ["seerrList"]);
     api.runtime.sendMessage({ action: "seerr-reset" }).catch(() => {});
     const n = r.pending;
     say(`¡Funciona! Conectado${r.user ? " como " + r.user : ""}${r.version ? " (Seerr " + r.version + ")" : ""}.` +
@@ -1020,7 +1022,7 @@ const uiNav = (() => {
   });
   $("seerrRemove").addEventListener("click", async () => {
     const { seerrUrl } = await api.storage.local.get("seerrUrl");
-    await api.storage.local.remove(["seerrUrl", "seerrKey", "seerrList", "seerrMatch", "seerrSent"]);
+    await api.storage.local.remove(["seerrUrl", "seerrKey", "seerrList", "seerrFound", "seerrSent"]);
     $("seerrUrl").value = ""; $("seerrKey").value = "";
     api.runtime.sendMessage({ action: "seerr-reset" }).catch(() => {});
     await releaseHost(seerrUrl);
@@ -1038,9 +1040,7 @@ const uiNav = (() => {
   $("hsSave").addEventListener("click", async () => {
     const token = $("hsToken").value.trim();
     if (!token) { say("Pega primero tu token (hispashare.org/token).", "err"); return; }
-    let granted = false;
-    try { granted = await api.permissions.request({ origins: ["https://api.hispashare.org/*"] }); } catch (_) {}
-    if (!granted) { say("Sin el permiso para acceder a api.hispashare.org no se puede usar la API.", "err"); return; }
+    // api.hispashare.org ya está entre los permisos de la extensión (todo hispashare.org)
     say("Probando…");
     const r = await api.runtime.sendMessage({ action: "hs-test", token }).catch((e) => ({ ok: false, error: e.message }));
     if (!r?.ok) { say("No funciona: " + (r?.error || "error desconocido"), "err"); return; }
@@ -1052,7 +1052,6 @@ const uiNav = (() => {
     await api.storage.local.remove("hsToken");
     $("hsToken").value = "";
     api.runtime.sendMessage({ action: "hs-reset" }).catch(() => {});
-    try { await api.permissions.remove({ origins: ["https://api.hispashare.org/*"] }); } catch (_) {}
     say("Token quitado.");
   });
 }
@@ -1089,7 +1088,9 @@ const uiNav = (() => {
 // favoritos), menos las cachés. Las contraseñas y claves solo si se marca la casilla.
 {
   const SECRETS = ["plexToken", "jfKey", "embyKey", "kodiPass", "seerrKey", "hsToken", "dsPass", "amPass", "tmdbKey", "omdbKey"];
-  const SKIP = (k) => /Cache$/.test(k);              // cachés: se rehacen solas
+  // cachés y estado de paso (se rehacen solos): no van en la copia y, al
+  // importar, se quedan los de este navegador
+  const SKIP = (k) => /Cache$/.test(k) || ["dsWatch", "seerrList", "seerrFound"].includes(k);
   const say = (msg, cls = "") => { const st = $("bkStatus"); st.className = cls; st.textContent = msg; };
   const version = api.runtime.getManifest().version;
 
@@ -1137,7 +1138,10 @@ const uiNav = (() => {
         try { await api.storage.sync.clear(); if (data.sync && Object.keys(data.sync).length) await api.storage.sync.set(data.sync); }
         catch (_) { /* sin sincronización: los favoritos van en local */ }
       }
-      api.runtime.sendMessage({ action: "tmdb-reset" }).catch(() => {});
+      // que el segundo plano olvide las sesiones y cachés de la configuración anterior
+      for (const action of ["tmdb-reset", "media-reset", "ds-reset", "am-reset", "seerr-reset", "hs-reset"]) {
+        api.runtime.sendMessage({ action }).catch(() => {});
+      }
     } catch (err) { say("No se ha podido importar: " + err.message, "err"); return; }
 
     // permisos de las direcciones de la copia (hay que darlos con un clic)
@@ -1146,7 +1150,6 @@ const uiNav = (() => {
     for (const k of ["plexUrl", "jfUrl", "embyUrl", "kodiUrl", "seerrUrl", "dsUrl", "amUrl"]) if (s[k]) { try { origins.add(hostPattern(s[k])); } catch (_) {} }
     if (s.tmdbKey) origins.add("https://api.themoviedb.org/*");
     if (s.omdbKey) origins.add("https://www.omdbapi.com/*");
-    if (s.hsToken) origins.add("https://api.hispashare.org/*");
     pending = [];
     for (const o of origins) { try { if (!(await api.permissions.contains({ origins: [o] }))) pending.push(o); } catch (_) { pending.push(o); } }
     const note = data.secrets ? "" : " Las contraseñas y claves no venían en el archivo: se han quedado las que ya tenías.";

@@ -24,7 +24,11 @@
     if (look.titleSize) document.documentElement.dataset.hcmTitleSize = look.titleSize;
   } catch (_) {}
   // Red de seguridad: si el rediseño falla, se vuelve a mostrar la web original.
-  setTimeout(() => {
+  // Los 5 segundos cuentan desde que la página ha terminado de llegar: con la web
+  // lenta, antes se perdía el diseño aunque no hubiera fallado nada.
+  const net = () => setTimeout(() => {
     if (!document.getElementById("hcm-root")) document.documentElement.classList.remove("hcm", "hcm-loading");
   }, 5000);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", net, { once: true });
+  else net();
 })();

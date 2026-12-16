@@ -41,7 +41,18 @@
     favs = {};
     for (const [k, v] of Object.entries(all || {})) if (k.startsWith(PREFIX) && v?.id) favs[v.id] = v;
   }
-  const save = (list) => area.set(Object.fromEntries(list.map((f) => [PREFIX + f.id, f])));
+  // Si el espacio sincronizado del navegador se llena (unos 100 KB), se avisa en
+  // vez de dar el favorito por guardado
+  const QUOTA = /quota|QUOTA_BYTES|MAX_ITEMS|MAX_WRITE/i;
+  async function save(list) {
+    try { await area.set(Object.fromEntries(list.map((f) => [PREFIX + f.id, f]))); return true; }
+    catch (e) {
+      toast(QUOTA.test(e?.message || "") && areaName === "sync"
+        ? "⚠ No caben más favoritos en la cuenta del navegador: en Ajustes de UIspa → ⭐ Favoritos elige «Solo en este navegador»"
+        : "⚠ No se ha podido guardar el favorito: " + (e?.message || "error"), true);
+      return false;
+    }
+  }
   const remove = (id) => area.remove(PREFIX + id);
 
   const titleId = (href) => (String(href || "").match(/[?&]id=(\d+)/) || [])[1] || null;
@@ -94,9 +105,10 @@
     const exact = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
     if (exact) return new Date(+exact[3], +exact[2] - 1, +exact[1], 12).getTime();
     let days = 0, any = false;
+    // «minutos» y «horas» cuentan como hoy (antes «5 minutos» salía como 5 meses)
     for (const [, n, u] of s.matchAll(/(\d+)\s*(a[ñn]o|mes|semana|d[ií]a|hora|minuto)/g)) {
       any = true;
-      days += +n * ({ "a": 365, "m": 30, "s": 7, "d": 1 }[u[0]] || 0);
+      days += +n * (/^a/.test(u) ? 365 : /^mes/.test(u) ? 30 : /^s/.test(u) ? 7 : /^d/.test(u) ? 1 : 0);
     }
     return any ? noon.getTime() - days * day : 0;
   }
@@ -159,7 +171,7 @@
       } else {
         const f = { ...getData(), id, added: Date.now() };
         favs[id] = f;
-        await save([f]);
+        if (!(await save([f]))) { delete favs[id]; refreshAll(); return; }
         toast("★ Añadido a favoritos");
         pop();
       }
@@ -169,13 +181,13 @@
     paint();
     return b;
   }
-  function toast(msg) {
+  function toast(msg, error = false) {
     let t = document.getElementById("hc-toast");
     if (!t) { t = h("div"); t.id = "hc-toast"; html.appendChild(t); }
     t.textContent = msg;
-    t.className = "hc-show";
+    t.className = error ? "hc-show hc-error" : "hc-show";
     clearTimeout(toast.t);
-    toast.t = setTimeout(() => (t.className = ""), 1800);
+    toast.t = setTimeout(() => (t.className = ""), error ? 6000 : 1800);
   }
   const refreshAll = () => {
     $$(".hcm-fav-toggle, .hcm-fav-btn").forEach((b) => b.__paint?.());

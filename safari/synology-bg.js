@@ -243,14 +243,30 @@
     return { ok: true, count: send.length, already: already.length, destination: dest || "", watch: id };
   }
 
+  // La lista de envíos vigilados se cambia siempre de uno en uno y sobre lo que
+  // haya guardado en ese momento: una comprobación tarda unos segundos (borra,
+  // espera, reenvía) y, si a la vez llegaba otro envío, antes se perdía su vigilancia.
+  let watchLock = Promise.resolve();
+  function editWatch(fn) {
+    const run = watchLock.then(async () => {
+      const { dsWatch = {} } = await api.storage.local.get("dsWatch");
+      const out = await fn(dsWatch);
+      if (Object.keys(dsWatch).length) await api.storage.local.set({ dsWatch });
+      else await api.storage.local.remove("dsWatch");
+      return out;
+    });
+    watchLock = run.catch(() => {});
+    return run;
+  }
+
   async function startWatch(id, items, others, dest, tabId) {
     const now = Date.now();
-    const { dsWatch = {} } = await api.storage.local.get("dsWatch");
-    dsWatch[id] = {
-      tabId: tabId ?? null, dest: dest || "", others, until: now + WATCH_MS, told: false, sig: "",
-      items: items.map((it) => ({ ...it, tries: 0, state: "pending", since: now, why: "" }))
-    };
-    await api.storage.local.set({ dsWatch });
+    await editWatch((dsWatch) => {
+      dsWatch[id] = {
+        tabId: tabId ?? null, dest: dest || "", others, until: now + WATCH_MS, told: false, sig: "",
+        items: items.map((it) => ({ ...it, tries: 0, state: "pending", since: now, why: "" }))
+      };
+    });
     try { api.alarms?.create(ALARM, { periodInMinutes: 1 }); } catch (_) {}
     QUICK.forEach((sec) => setTimeout(() => checkAll().catch(() => {}), sec * 1000));
   }
@@ -267,7 +283,7 @@
     const ids = Object.keys(dsWatch);
     if (!ids.length) { try { api.alarms?.clear(ALARM); } catch (_) {} return; }
     const cfg = await config();
-    if (!cfg) { await api.storage.local.remove("dsWatch"); return; }
+    if (!cfg) { await editWatch((w) => { for (const k of Object.keys(w)) delete w[k]; }); return; }
     let tasks;
     try { tasks = await listTasks(cfg); } catch (_) { return; }
     const now = Date.now();
@@ -304,8 +320,13 @@
       // terminada la vigilancia (o todas acabadas / fallidas), se olvida
       if (expired || w.items.every((i) => i.state === "done" || i.state === "failed")) delete dsWatch[id];
     }
-    await api.storage.local.set({ dsWatch });
-    if (!Object.keys(dsWatch).length) { try { api.alarms?.clear(ALARM); } catch (_) {} }
+    // se guardan solo las vigilancias revisadas ahora; las que hayan llegado
+    // mientras tanto se quedan como están
+    const left = await editWatch((cur) => {
+      for (const id of ids) { if (dsWatch[id]) cur[id] = dsWatch[id]; else delete cur[id]; }
+      return Object.keys(cur).length;
+    });
+    if (!left) { try { api.alarms?.clear(ALARM); } catch (_) {} }
   }
 
   async function tell(id, w, done) {

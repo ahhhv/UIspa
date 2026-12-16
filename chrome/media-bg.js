@@ -23,6 +23,8 @@
   // Puntuación de coincidencia: IMDb exacto > título+año > solo título
   function score(item, q) {
     if (q.imdb && item.imdb === q.imdb) return 3;
+    // los dos tienen código de IMDb y no coinciden: es otro título, aunque se llame igual
+    if (q.imdb && item.imdb && item.imdb !== q.imdb) return 0;
     const names = [q.title, q.originalTitle].map(norm).filter(Boolean);
     const mine = [item.title, item.originalTitle].map(norm).filter(Boolean);
     if (!names.some((n) => mine.includes(n))) return 0;

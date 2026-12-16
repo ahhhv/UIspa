@@ -88,6 +88,20 @@
     try { name = decodeURIComponent(name); } catch (_) {}
     return { name, size: Number(m[2]) || 0 };
   }
+  // Temporadas de una ficha por su nombre: «(2ª Temporada)», «(Temporada 2)»,
+  // «(Temp. 2)», «(Temporadas 1-2-3)», «(Temporadas 1 a 3)», «(1ª y 2ª Temporadas)».
+  // Dos números unidos por «a» o «-» son un rango; si no, una lista. Sin
+  // números (o «Completa», «Miniserie»), null = todas.
+  function seasonsOfTitle(name) {
+    const t = String(name || "");
+    const NUMS = "((?:\\d{1,2}[ªº]?\\s*(?:,|y|al|a|-|–)?\\s*)+)";
+    const m = new RegExp("Temp(?:oradas?|\\.)?\\s*" + NUMS, "i").exec(t) || new RegExp(NUMS + "Temporadas?", "i").exec(t);
+    if (!m) return null;
+    const nums = (m[1].match(/\d{1,2}/g) || []).map(Number);
+    if (!nums.length) return null;
+    const range = nums.length === 2 && /\d\s*[ªº]?\s*(?:al?|-|–)\s*\d/i.test(m[1]) && nums[1] > nums[0] && nums[1] - nums[0] < 40;
+    return new Set(range ? Array.from({ length: nums[1] - nums[0] + 1 }, (_, i) => nums[0] + i) : nums);
+  }
   const isVideo = (n) => /\.(mkv|avi|mp4|m4v|ts|m2ts|mpe?g|wmv|mov|iso|divx|vob)$/i.test(n);
 
   // Lo que ya tienes en Plex, Jellyfin, Emby o Kodi (Seerr no siempre se entera)
@@ -111,7 +125,14 @@
     const r = await api.runtime.sendMessage({ action: "hs-imdb", imdb: it.imdb }).catch((e) => ({ ok: false, error: e.message }));
     if (!r?.ok) return { found: false, why: r?.error || "No se pudo consultar Hispashare", retry: true };
     if (!r.configured) return { found: false, why: "Falta tu token de Hispashare (Ajustes → 🙋 Seerr)", retry: true };
-    const titles = r.titles.filter((t) => (it.type === "tv" ? t.type === "series" : t.type !== "series"));
+    let titles = r.titles.filter((t) => (it.type === "tv" ? t.type === "series" : t.type !== "series"));
+    // Hispashare suele tener una ficha por temporada con el mismo IMDb: se descartan
+    // las que dicen ser de otra temporada (si ninguna lo dice, valen todas)
+    if (it.type === "tv") {
+      const fit = titles.filter((t) => { const ss = seasonsOfTitle(t.title) || seasonsOfTitle(t.originalTitle); return !ss || ss.has(it.season); });
+      const exact = fit.filter((t) => seasonsOfTitle(t.title)?.has(it.season));
+      titles = exact.length ? exact : fit;
+    }
     if (!titles.length) return { found: false, why: "Todavía no está en Hispashare" };
     const versions = [];
     for (const t of titles) {
@@ -128,11 +149,12 @@
         }
         const videos = files.filter((f) => isVideo(f.name));
         if (!videos.length) continue;
+        const href = `${location.origin}/?view=title&id=${t.id}`;
         const q = U.qualityOf ? U.qualityOf([rel.info, rel.format, rel.video].join(" ")) : null;
         versions.push({
           name: [rel.info, rel.format ? rel.format.toUpperCase() : "", rel.video, rel.audio].filter(Boolean).join(" · ") || "Versión sin nombre",
           links: files.map((f) => f.link), files: eps && eps.size ? eps.size : videos.length,
-          bytes: files.reduce((n, f) => n + f.size, 0), pref: !!(q && qpref && U.matchesPref?.(q, qpref)), date: rel.date || ""
+          bytes: files.reduce((n, f) => n + f.size, 0), pref: !!(q && qpref && U.matchesPref?.(q, qpref)), date: rel.date || "", href
         });
       }
     }
@@ -294,7 +316,9 @@
         }
       }
       acts.append(sendBtn("📋 Copiar", "hcm-req-ghost", (l) => S.copy(l, "")));
-      acts.append(h("a", { class: "hcm-req-ghost", href: abs(m.href), target: "_blank", rel: "noopener" }, "Ficha ↗"));
+      const ficha = h("a", { class: "hcm-req-ghost", href: abs(m.versions[Number(sel.value) || 0]?.href || m.href), target: "_blank", rel: "noopener" }, "Ficha ↗");
+      sel.addEventListener("change", () => { ficha.href = abs(m.versions[Number(sel.value) || 0]?.href || m.href); });
+      acts.append(ficha);
     }
     return h("div", { class: "hcm-req-row" + (m?.found ? (s ? " hcm-req-done" : " hcm-req-found") : ""), "data-key": it.key }, pic, head, acts);
   }
@@ -369,5 +393,13 @@
     if (ch.hsToken) { hasToken = !!ch.hsToken.newValue; match = {}; saveMatch(); }
     if (ch.seerrUrl || ch.seerrKey) loadStore().then(() => { if (configured) { addTopButton(); paintBadge(); } else { topBtn?.remove(); topBtn = null; } });
     if (ch.qualityPref) qpref = ch.qualityPref.newValue || null;
+    // Otra pestaña de Hispashare ha mandado o buscado algo: se adopta, para que
+    // al guardar aquí no se pierda lo suyo
+    if (ch.seerrSent) { sent = ch.seerrSent.newValue || {}; if (open) paint(); paintBadge(); }
+    if (ch.seerrFound && ch.seerrFound.newValue) {
+      let changed = false;
+      for (const [k, v] of Object.entries(ch.seerrFound.newValue)) if (!match[k] || (v?.at || 0) > (match[k].at || 0)) { match[k] = v; changed = true; }
+      if (changed) { if (open && !running) paint(); paintBadge(); }
+    }
   });
 })();
