@@ -1,7 +1,14 @@
 // Web de Hispashare falsa: portada y fichas con su misma estructura (datos inventados)
 const crypto = require('crypto');
 const H = (s) => crypto.createHash('md5').update(s).digest('hex').toUpperCase();
-const shell = (c) => `<!doctype html><html><head><meta charset="utf-8"><title>HispaShare</title></head><body><div class="CONTAINER"><div class="LEFT"><div class="BLOCK_CONTAINER"><div class="TITLE">Menú</div><div class="CONTENT"><a href="/">Inicio</a></div></div></div><div class="CENTER">${c}</div></div></body></html>`;
+// como la web real: menús de géneros, populares, búsqueda avanzada y usuario (inventado)
+const MENU = (id, name) => `<div id="EXP_${id}"><span>${name}</span><ul><li><a href="/?genre=${id}1">Acción</a></li><li><a href="/?genre=${id}2">Drama</a></li></ul></div>`;
+const shell = (c) => `<!doctype html><html><head><meta charset="utf-8"><title>HispaShare</title></head><body>
+<div class="EXPAND">${MENU(1, 'Películas')}${MENU(2, 'Series')}${MENU(3, 'Documentales')}${MENU(4, 'Música')}</div>
+<div class="CONTAINER"><div class="LEFT"><div class="BLOCK_CONTAINER"><div class="TITLE">Menú</div><div class="CONTENT"><a href="/">Inicio</a></div></div>
+<div class="BLOCK_CONTAINER"><div class="TITLE">Usuario</div><div class="CONTENT"><img src="/img/avatar.png"><form name="form_login"><span class="SEPC">usuario_de_prueba</span></form></div></div>
+<div class="BLOCK_CONTAINER"><div class="TITLE">Lo más popular</div><div class="CONTENT"><a href="/?view=title&id=901">Matrix</a></div></div>
+<div id="BLOCK_SEARCH3"><form><input name="q"></form></div></div><div class="CENTER">${c}</div></div></body></html>`;
 const CAT = [
   { id: 901, type: 'Películas', title: 'Matrix', year: 1999 },
   { id: 900, type: 'Series', title: 'Breaking Bad (Temporada 1)', year: 2008 },

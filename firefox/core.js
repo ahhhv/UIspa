@@ -142,53 +142,57 @@
   // ------------------------------------------------------------ novedades de los favoritos
   // Capítulos de una serie favorita que hay en Hispashare y aún no tienes: ni en
   // el servidor multimedia ni enviados (deps.sent: hashes ed2k ya mandados).
-  // Cuentan la temporada del favorito y las siguientes (no las antiguas que nunca
-  // quisiste), solo archivos con su capítulo en el nombre y, si tienes calidad
-  // preferida, solo las versiones que encajan.
+  // Solo cuentan la temporada actual y las siguientes, nunca las antiguas:
+  //   · la actual es la última de la que tienes algo en el servidor;
+  //   · si no tienes nada, la última que hay publicada en Hispashare;
+  //   · si el favorito es de una sola temporada («Temporada 4»), nunca antes de esa.
+  // Solo archivos con su capítulo en el nombre y, si tienes calidad preferida,
+  // solo las versiones que encajan.
   // f: { id, title, tag, originalTitle, year, imdb }; deps como en find() + sent
   async function novelties(f, deps) {
     if (!f.imdb) return { found: false, why: "Aún no se sabe su código de IMDb", retry: true };
     const r = await deps.hsImdb(f.imdb).catch((e) => ({ ok: false, error: e.message }));
     if (!r?.ok) return { found: false, why: r?.error || "No se pudo consultar Hispashare", retry: true };
     if (!r.configured) return { found: false, why: "Falta tu token de Hispashare (Ajustes → 🙋 Seerr)", retry: true };
-    const own = seasonsOfTitle([f.title, f.tag].filter(Boolean).join(" "));
-    const from = own ? Math.min(...own) : null;
-    const titles = r.titles.filter((t) => t.type === "series").filter((t) => {
-      const ss = seasonsOfTitle(t.title) || seasonsOfTitle(t.originalTitle);
-      return !from || !ss || Math.max(...ss) >= from;
-    });
+    const titles = r.titles.filter((t) => t.type === "series");
     if (!titles.length) return { found: false, why: "No está en Hispashare como serie" };
     // lo que ya tienes en el servidor (todas las temporadas)
     const lr = await deps.lookup({ title: f.title, originalTitle: f.originalTitle || "", year: f.year || null, imdb: f.imdb, type: "show" }).catch(() => null);
     const hits = (lr?.results || []).filter((x) => x.found);
     const have = new Set(hits.flatMap((x) => (x.episodes || []).map((ep) => `${ep.s}x${ep.e}`)));
+    // todos los archivos con su capítulo, para saber hasta qué temporada hay
+    const rels = titles.flatMap((t) => t.releases.map((rel) => ({ t, rel,
+      files: rel.elinks.map((l) => ({ link: l, ...fileOf(l) })).filter((x) => x.name && isVideo(x.name))
+        .map((x) => ({ ...x, ep: parseEpisode(x.name), hash: (/\|([0-9a-f]{32})\|/i.exec(x.link) || [])[1]?.toUpperCase() }))
+        .filter((x) => x.ep?.episodes) })));
+    const own = seasonsOfTitle([f.title, f.tag].filter(Boolean).join(" "));
+    const single = own && own.size === 1 ? [...own][0] : 0;
+    const lastHave = Math.max(0, ...[...have].map((k) => Number(k.split("x")[0])));
+    const lastOut = Math.max(0, ...rels.flatMap((x) => x.files.map((y) => y.ep.season)));
+    const from = Math.max(single, lastHave || (single ? 0 : lastOut));
     const sent = deps.sent || new Set();
     const pref = deps.qpref && ["res", "src", "codec"].some((k) => deps.qpref[k]?.length) ? deps.qpref : null;
     const versions = [], allEps = new Set();
     let other = 0;
-    for (const t of titles) {
-      for (const rel of t.releases) {
-        const files = rel.elinks.map((l) => ({ link: l, ...fileOf(l) })).filter((x) => x.name && isVideo(x.name))
-          .map((x) => ({ ...x, ep: parseEpisode(x.name), hash: (/\|([0-9a-f]{32})\|/i.exec(x.link) || [])[1]?.toUpperCase() }))
-          .filter((x) => x.ep?.episodes && (!from || x.ep.season >= from))
-          .filter((x) => !x.ep.episodes.every((e) => have.has(`${x.ep.season}x${e}`)) && !sent.has(x.hash));
-        if (!files.length) continue;
-        const q = qualityOf([rel.info, rel.format, rel.video].join(" "));
-        if (pref && !matchesPref(q, pref)) { other++; continue; }
-        const eps = new Set(files.flatMap((x) => x.ep.episodes.map((e) => `${x.ep.season}x${e}`)));
-        eps.forEach((e) => allEps.add(e));
-        versions.push({
-          name: [rel.info, rel.format ? rel.format.toUpperCase() : "", rel.video, rel.audio].filter(Boolean).join(" · ") || "Versión sin nombre",
-          links: files.map((x) => x.link), files: eps.size, bytes: files.reduce((n, x) => n + x.size, 0),
-          pref: !!pref, date: rel.date || "", href: `${deps.origin}/?view=title&id=${t.id}`, eps: [...eps]
-        });
-      }
+    for (const { t, rel, files: all } of rels) {
+      const files = all.filter((x) => x.ep.season >= from)
+        .filter((x) => !x.ep.episodes.every((e) => have.has(`${x.ep.season}x${e}`)) && !sent.has(x.hash));
+      if (!files.length) continue;
+      const q = qualityOf([rel.info, rel.format, rel.video].join(" "));
+      if (pref && !matchesPref(q, pref)) { other++; continue; }
+      const eps = new Set(files.flatMap((x) => x.ep.episodes.map((e) => `${x.ep.season}x${e}`)));
+      eps.forEach((e) => allEps.add(e));
+      versions.push({
+        name: [rel.info, rel.format ? rel.format.toUpperCase() : "", rel.video, rel.audio].filter(Boolean).join(" · ") || "Versión sin nombre",
+        links: files.map((x) => x.link), files: eps.size, bytes: files.reduce((n, x) => n + x.size, 0),
+        pref: !!pref, date: rel.date || "", href: `${deps.origin}/?view=title&id=${t.id}`, eps: [...eps]
+      });
     }
     versions.sort((x, y) => y.files - x.files || String(y.date).localeCompare(String(x.date)));
     const order = (a, b) => { const [s1, e1] = a.split("x").map(Number), [s2, e2] = b.split("x").map(Number); return s1 - s2 || e1 - e2; };
     const updated = Math.max(0, ...titles.map((t) => t.updated || 0));
-    const base = { href: `${deps.origin}/?view=title&id=${f.id}`, have: have.size, server: hits[0]?.server || "", updated };
-    if (!versions.length) return { ...base, found: false, why: other ? "Hay capítulos nuevos, pero no en tu calidad" : "Nada nuevo: lo que hay ya lo tienes o lo has enviado" };
+    const base = { href: `${deps.origin}/?view=title&id=${f.id}`, have: have.size, server: hits[0]?.server || "", updated, from };
+    if (!versions.length) return { ...base, found: false, why: other ? "Hay capítulos nuevos, pero no en tu calidad" : `Al día desde la temporada ${from || "actual"}` };
     return { ...base, found: true, versions, eps: [...allEps].sort(order) };
   }
 

@@ -202,12 +202,14 @@
         this.place(a);
         return a;
       },
+      // detrás de los menús y de ¿Qué veo?, en su orden, y siempre antes de «Más»
       place(a) {
         const nav = document.querySelector(".hcm-nav");
         if (!nav) return;
         const order = Number(a.dataset.order || 9);
-        const next = [...nav.children].find((el) => el !== a && (el.dataset?.order ? Number(el.dataset.order) > order : el.classList.contains("hcm-dd")));
+        const next = [...nav.children].find((el) => el !== a && el.dataset?.order && Number(el.dataset.order) > order) || nav.querySelector(":scope > .hcm-more-dd");
         nav.insertBefore(a, next || null);
+        fitTopbar();
       }
     };
     const bar = h("header", { class: "hcm-top" },
@@ -216,12 +218,34 @@
         h("nav", { class: "hcm-nav" }, genreMenus, popular,
           h("a", { class: "hcm-dd-btn hcm-tb hcm-discover-btn", href: "#que-veo", "data-order": "1", title: "¿Qué veo esta noche? Películas que te pueden gustar, según tu Plex, Jellyfin, Emby o Kodi", "aria-label": "¿Qué veo esta noche?" },
             h("span", { class: "hcm-tb-ico" }, "🎲"), h("span", { class: "hcm-tb-lbl" }, h("span", { class: "hcm-tb-long" }, "¿Qué veo esta noche?"), h("span", { class: "hcm-tb-short" }, "¿Qué veo?"))),
-          h("div", { class: "hcm-dd" },
+          h("div", { class: "hcm-dd hcm-more-dd" },
           h("button", { type: "button", class: "hcm-dd-btn" }, "Más", h("span", { class: "hcm-caret" }, "▾")),
           h("div", { class: "hcm-dd-menu" }, menuLinks, openSettings()))),
         h("div", { class: "hcm-top-right" }, search, advBtn, account, classic)));
     return { bar, advPanel };
   }
+
+  // La barra en una sola fila: se mide si cabe y, si no, se va compactando por
+  // pasos (los menús y el usuario de cada uno ocupan distinto, así que con cortes
+  // fijos por anchura no basta):
+  //   1. «¿Qué veo?» corto, sin el nombre de usuario y botones más juntos;
+  //   2. ¿Qué veo?, Peticiones, Novedades y Envíos solo con su icono y contador;
+  //   3. los menús, más apretados.
+  // Si ni así cabe, dos filas ordenadas: arriba el logo, el buscador y la cuenta;
+  // abajo los menús enteros (y, si tampoco caben en su fila, compactos).
+  function fitTopbar() {
+    const nav = document.querySelector(".hcm-nav"), right = document.querySelector(".hcm-top-right");
+    if (!nav || !right) return;
+    const set = (lv, wrap) => {
+      for (let k = 1; k <= 3; k++) html.classList.toggle(`hcm-fit-${k}`, lv >= k);
+      html.classList.toggle("hcm-fit-wrap", wrap);
+    };
+    const oneRow = () => Math.abs(nav.offsetTop - right.offsetTop) < 12 && nav.offsetHeight < 52;
+    for (let lv = 0; lv <= 3; lv++) { set(lv, false); if (oneRow()) return; }
+    for (let lv = 1; lv <= 3; lv++) { set(lv, true); if (nav.offsetHeight < 52) return; }
+  }
+  let fitFrame = 0;
+  addEventListener("resize", () => { cancelAnimationFrame(fitFrame); fitFrame = requestAnimationFrame(fitTopbar); });
 
   // Icono ◐ dibujado (el carácter no existe en todas las fuentes)
   function halfCircle() {
@@ -1195,6 +1219,9 @@
   try {
     const { bar, advPanel } = buildTopbar();
     root.append(bar);
+    requestAnimationFrame(fitTopbar);   // cuando ya esté en la página
+    document.fonts?.ready?.then(fitTopbar);
+    addEventListener("load", fitTopbar, { once: true });
     if (advPanel) root.append(advPanel);
 
     const ok = buildTitle() || buildList();

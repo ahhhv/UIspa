@@ -373,33 +373,25 @@ html.hcm .POP_WIN small, html.hcm .POP_WIN a:not(.BUTTON) { color: var(--muted) 
 
 /* ---------------------------------------------------------- responsive */
 /* Botones de la barra (¿Qué veo?, Peticiones, Novedades, Envíos): icono + nombre
-   + contador. Se van compactando para que todo quepa en una fila:
-     · más de 1400 px: todo;
-     · 1180-1400: «¿Qué veo?» corto y botones más juntos;
-     · 760-1180: solo icono y contador (el nombre, al pasar el ratón), sin el
-       nombre de usuario;
-     · menos: los menús en una segunda fila, como siempre. */
+   + contador. theme.js mide si la barra cabe en una fila y, si no, la compacta
+   por pasos con las clases hcm-fit-1, -2 y -3 (ver fitTopbar). */
 html.hcm .hcm-tb { gap: 6px; text-decoration: none; color: var(--text) !important; font-weight: 600; }
 html.hcm .hcm-tb.hcm-discover-btn { color: var(--accent) !important; }
 html.hcm .hcm-tb-short { display: none; }
-@media (max-width: 1400px) {
-  html.hcm .hcm-tb-long { display: none; }
-  html.hcm .hcm-tb-short { display: inline; }
-  html.hcm .hcm-nav .hcm-dd-btn { padding: 7px 9px; }
-  html.hcm .hcm-search { flex-basis: 260px; }
-}
-@media (max-width: 1180px) {
-  html.hcm .hcm-tb-lbl { display: none; }
-  html.hcm .hcm-tb { gap: 4px; padding: 7px 8px; font-size: 17px; }
-  html.hcm .hcm-tb .hcm-req-count { font-size: 11px; }
-  html.hcm .hcm-user-name { display: none; }
-  html.hcm .hcm-top-inner { gap: 8px 14px; }
-}
-/* Menús en una segunda fila cuando ni así caben (móvil o texto muy ampliado) */
-@media (max-width: 760px) {
-  html.hcm .hcm-nav { order: 3; flex-basis: 100%; margin: 0 -8px; }
-  html.hcm .hcm-search { flex-basis: 340px; }
-}
+html.hcm.hcm-fit-1 .hcm-tb-long, html.hcm.hcm-fit-1 .hcm-user-name { display: none; }
+html.hcm.hcm-fit-1 .hcm-tb-short { display: inline; }
+html.hcm.hcm-fit-1 .hcm-nav .hcm-dd-btn { padding: 7px 9px; }
+html.hcm.hcm-fit-1 .hcm-search { flex-basis: 220px; }
+html.hcm.hcm-fit-1 .hcm-top-inner { column-gap: 14px; }
+html.hcm.hcm-fit-2 .hcm-tb-lbl { display: none; }
+html.hcm.hcm-fit-2 .hcm-tb { gap: 4px; padding: 7px 8px; font-size: 17px; }
+html.hcm.hcm-fit-2 .hcm-tb .hcm-req-count { font-size: 11px; }
+html.hcm.hcm-fit-3 .hcm-nav .hcm-dd-btn { padding: 6px 7px; font-size: 13px; }
+html.hcm.hcm-fit-3 .hcm-search { flex-basis: 170px; }
+html.hcm.hcm-fit-3 .hcm-top-inner { column-gap: 10px; }
+/* Si ni compactando cabe en una fila: los menús, enteros, en una segunda fila */
+html.hcm.hcm-fit-wrap .hcm-nav { order: 3; flex-basis: 100%; margin: 0 -8px; }
+html.hcm.hcm-fit-wrap .hcm-search { flex-basis: 340px; }
 @media (max-width: 900px) {
   html.hcm .hcm-top-inner { padding: 8px 14px; gap: 6px 12px; }
   html.hcm .hcm-main { padding: 16px; }

@@ -72,6 +72,29 @@ test('núcleo: capítulos, temporadas de las fichas y calidad', async (t) => {
   t.ok(C.matchesPref(C.qualityOf('BDRip 1080p'), { res: ['1080'] }) && !C.matchesPref(C.qualityOf('720p'), { res: ['1080'] }), 'calidad preferida');
 });
 
+test('núcleo: Novedades cuenta la temporada actual y las siguientes', async (t) => {
+  const ctx = { globalThis: {} }; ctx.globalThis = ctx;
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'src/core.js'), 'utf8'), ctx);
+  const C = ctx.__uispaCore;
+  const ed = (n) => `ed2k://|file|${n}|1000|${require('crypto').createHash('md5').update(n).digest('hex')}|/`;
+  // una ficha con las temporadas 1 a 17 (16 capítulos cada una salvo la 17, con 7)
+  const files = []; for (let s = 1; s <= 17; s++) for (let e = 1; e <= (s === 17 ? 7 : 16); e++) files.push(ed(`La que se avecina ${s}x${String(e).padStart(2, '0')}.mkv`));
+  const titles = [{ id: 1, type: 'series', title: 'La que se avecina (Temp. 1 a 17)', updated: 1, releases: [{ info: 'WEB-DL 1080p', format: 'mkv', video: 'x264', audio: 'EAC3', elinks: files }] }];
+  const run = (have, fav) => C.novelties({ id: 1, title: 'La que se avecina', tag: 'Temp. 1 a 17', imdb: 'tt0', ...fav }, {
+    origin: 'https://x', qpref: null, sent: new Set(),
+    hsImdb: async () => ({ ok: true, configured: true, titles }),
+    lookup: async () => ({ results: have.length ? [{ found: true, server: 'Plex', episodes: have }] : [] }) });
+  const full17 = Array.from({ length: 7 }, (_, i) => ({ s: 17, e: i + 1 }));
+  const r1 = await run(full17);
+  t.ok(!r1.found && r1.from === 17, 'con la 17 completa en Plex: nada (y no las 16 anteriores)');
+  const r2 = await run(full17.slice(0, 5));
+  t.eq((r2.eps || []).join(','), '17x6,17x7', 'con media temporada: solo lo que falta de la actual');
+  const r3 = await run([]);
+  t.eq(r3.eps?.length, 7, 'sin nada en Plex: solo la última temporada publicada');
+  const r4 = await run([{ s: 2, e: 1 }], { title: 'La que se avecina', tag: 'Temporada 5' });
+  t.ok(r4.from === 5 && r4.eps[0] === '5x1', 'favorito de una temporada: nunca antes de esa');
+});
+
 test('Peticiones: lista, servidor multimedia, fichas por temporada y envíos', async (t) => {
   const b = await browser(); await b.set(ALL());
   const p = await b.page('https://www.hispashare.org/#peticiones');
@@ -175,7 +198,7 @@ test('Novedades: capítulos nuevos de las series favoritas', async (t) => {
   t.eq(await b.sw.evaluate(() => chrome.action.getBadgeText({})), '2', 'icono: dos series con novedades');
   const p = await b.page('https://www.hispashare.org/#novedades');
   await until(async () => (await p.locator('.hcm-req-found').count()) === 2);
-  t.eq((await p.locator('.hcm-nov-btn').innerText()).replace(/\s+/g, ''), '⭐Novedades2', 'botón de arriba con el contador');
+  t.eq(await p.locator('.hcm-nov-btn').getAttribute('aria-label'), 'Novedades: 2', 'botón de arriba con el contador');
   const bb = p.locator('.hcm-req-row', { hasText: 'Breaking Bad' });
   t.ok(/1 capítulo nuevo[\s\S]*1x03/.test(await bb.innerText()), 'fila de Breaking Bad');
   await bb.locator('.hcm-req-main').first().click(); await p.locator('.hc-nas-ok').click();
@@ -190,6 +213,22 @@ test('Novedades: capítulos nuevos de las series favoritas', async (t) => {
   t.eq(hsapi.calls.slice(n).join(' '), '/titles /titles/imdb/tt27004001', 'al publicarse algo: el listado y solo esa serie');
   t.eq(await b.sw.evaluate(() => chrome.action.getBadgeText({})), '1', 'con un capítulo más, vuelve a avisar');
   t.eq(b.errors.length, 0, 'sin errores en la página: ' + b.errors.join(' · '));
+  await b.ctx.close();
+});
+
+test('Barra de arriba: en su orden y en una fila', async (t) => {
+  const b = await browser(); await b.set(ALL()); await b.sw.evaluate(() => globalThis.__uispaScan.run());
+  const p = await b.page('https://www.hispashare.org/'); await sleep(2500);
+  const order = await p.evaluate(() => [...document.querySelectorAll('.hcm-nav > *')].map((e) => (e.matches('.hcm-tb') ? e.getAttribute('aria-label').split(':')[0] : e.querySelector('button, a')?.textContent || '').replace('▾', '').trim()));
+  t.eq(order.join(' | '), 'Películas | Series | Documentales | Música | 🔥 Popular | ¿Qué veo esta noche? | Peticiones | Novedades | Envíos | Más', 'orden');
+  for (const w of [1920, 1440, 1275, 1100, 900]) {
+    await p.setViewportSize({ width: w, height: 800 }); await sleep(400);
+    const r = await p.evaluate(() => { const n = document.querySelector('.hcm-nav'), cls = document.documentElement.classList;
+      return { one: Math.abs(n.offsetTop - document.querySelector('.hcm-top-right').offsetTop) < 12, wrap: cls.contains('hcm-fit-wrap'), navRow: n.offsetHeight < 52 }; });
+    // en una fila o, si no cabe, en dos filas ordenadas (los menús enteros abajo)
+    t.ok(r.navRow && (r.one || r.wrap), `${w} px: ${r.one ? 'una fila' : r.wrap ? 'dos filas ordenadas' : 'descolocada'}`);
+    if (w >= 1275) t.ok(r.one, `${w} px: cabe en una fila`);
+  }
   await b.ctx.close();
 });
 
