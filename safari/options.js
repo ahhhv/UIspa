@@ -412,11 +412,11 @@ const uiNav = (() => {
     { id: "favoritos", label: "⭐ Favoritos", secs: ["sec-favs"] },
     { id: "queveo", label: "🎲 Qué veo esta noche", secs: ["sec-discover"] },
     { id: "claves", label: "🎬 Tráileres y notas", secs: ["sec-keys"], dot: (s) => !!(s.tmdbKey || s.omdbKey) },
-    { id: "seerr", label: "🙋 Seerr", secs: ["sec-seerr"], dot: (s) => !!(s.seerrUrl && s.seerrKey) },
+    { id: "seerr", label: "🙋 Seerr", secs: ["sec-seerr"], dot: (s) => !!(s.seerrUrl && s.seerrKey && s.hsToken) },
     { id: "copia", label: "💾 Copia de seguridad", secs: ["sec-backup"] }
   ];
   TABS[2].dot = (s) => TABS[2].subs.some((x) => x.dot?.(s));
-  const KEYS = ["plexUrl", "plexToken", "jfUrl", "jfKey", "embyUrl", "embyKey", "kodiUrl", "dsUrl", "dsUser", "dsPass", "amUrl", "tmdbKey", "omdbKey", "seerrUrl", "seerrKey"];
+  const KEYS = ["plexUrl", "plexToken", "jfUrl", "jfKey", "embyUrl", "embyKey", "kodiUrl", "dsUrl", "dsUser", "dsPass", "amUrl", "tmdbKey", "omdbKey", "seerrUrl", "seerrKey", "hsToken"];
   let cur = "apariencia", sub = "local";
 
   const mk = (label, onclick) => {
@@ -1028,6 +1028,35 @@ const uiNav = (() => {
   });
 }
 
+// ------------------------------------------------------------ Token de Hispashare (API)
+{
+  const say = (msg, cls = "") => { const st = $("hsStatus"); st.className = cls; st.textContent = msg; };
+  api.storage.local.get("hsToken").then(({ hsToken }) => {
+    $("hsToken").value = hsToken || "";
+    if (hsToken) say("Token guardado.", "ok");
+  });
+  $("hsSave").addEventListener("click", async () => {
+    const token = $("hsToken").value.trim();
+    if (!token) { say("Pega primero tu token (hispashare.org/token).", "err"); return; }
+    let granted = false;
+    try { granted = await api.permissions.request({ origins: ["https://api.hispashare.org/*"] }); } catch (_) {}
+    if (!granted) { say("Sin el permiso para acceder a api.hispashare.org no se puede usar la API.", "err"); return; }
+    say("Probando…");
+    const r = await api.runtime.sendMessage({ action: "hs-test", token }).catch((e) => ({ ok: false, error: e.message }));
+    if (!r?.ok) { say("No funciona: " + (r?.error || "error desconocido"), "err"); return; }
+    await api.storage.local.set({ hsToken: token });
+    api.runtime.sendMessage({ action: "hs-reset" }).catch(() => {});
+    say("¡Funciona! Token guardado. Abre «🙋 Peticiones» en Hispashare.", "ok");
+  });
+  $("hsRemove").addEventListener("click", async () => {
+    await api.storage.local.remove("hsToken");
+    $("hsToken").value = "";
+    api.runtime.sendMessage({ action: "hs-reset" }).catch(() => {});
+    try { await api.permissions.remove({ origins: ["https://api.hispashare.org/*"] }); } catch (_) {}
+    say("Token quitado.");
+  });
+}
+
 // ------------------------------------------------------------ OMDb
 {
   const say = (msg, cls = "") => { const st = $("omdbStatus"); st.className = cls; st.textContent = msg; };
@@ -1059,7 +1088,7 @@ const uiNav = (() => {
 // Archivo JSON con todo lo de storage.local (y storage.sync, donde pueden ir los
 // favoritos), menos las cachés. Las contraseñas y claves solo si se marca la casilla.
 {
-  const SECRETS = ["plexToken", "jfKey", "embyKey", "kodiPass", "seerrKey", "dsPass", "amPass", "tmdbKey", "omdbKey"];
+  const SECRETS = ["plexToken", "jfKey", "embyKey", "kodiPass", "seerrKey", "hsToken", "dsPass", "amPass", "tmdbKey", "omdbKey"];
   const SKIP = (k) => /Cache$/.test(k);              // cachés: se rehacen solas
   const say = (msg, cls = "") => { const st = $("bkStatus"); st.className = cls; st.textContent = msg; };
   const version = api.runtime.getManifest().version;
@@ -1117,6 +1146,7 @@ const uiNav = (() => {
     for (const k of ["plexUrl", "jfUrl", "embyUrl", "kodiUrl", "seerrUrl", "dsUrl", "amUrl"]) if (s[k]) { try { origins.add(hostPattern(s[k])); } catch (_) {} }
     if (s.tmdbKey) origins.add("https://api.themoviedb.org/*");
     if (s.omdbKey) origins.add("https://www.omdbapi.com/*");
+    if (s.hsToken) origins.add("https://api.hispashare.org/*");
     pending = [];
     for (const o of origins) { try { if (!(await api.permissions.contains({ origins: [o] }))) pending.push(o); } catch (_) { pending.push(o); } }
     const note = data.secrets ? "" : " Las contraseñas y claves no venían en el archivo: se han quedado las que ya tenías.";

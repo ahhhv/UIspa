@@ -211,12 +211,15 @@ Cada ficha tiene un botón **▶ Ver tráiler**. Sin configurar nada, busca el t
 
 Si tú o tu familia pedís películas y series en [Seerr](https://seerr.dev/), UIspa hace de puente entre Seerr, Hispashare y Download Station:
 
-1. En **Ajustes → 🙋 Seerr** pones la dirección de tu Seerr y su clave de API (Seerr → Ajustes → General).
-2. UIspa lee las peticiones que aún no están en tu servidor (pendientes o aprobadas) y busca cada una en Hispashare: por título, confirmando que es la buena por su código de IMDb. En las series busca la ficha que tiene la temporada pedida y, si la ficha trae varias temporadas, se queda solo con los capítulos de esa.
-3. En la barra de arriba sale **🙋 Peticiones** con un contador de las que ya están en Hispashare. Al abrirla ves cada petición (quién la pidió y cuándo) con la versión de tu calidad ya elegida (★); puedes cambiarla en el desplegable.
-4. **📥 Mandar al NAS** la envía a Download Station como siempre (con la carpeta, la comprobación y los reintentos). Lo que aún no está en Hispashare se queda como «Todavía no está» y se vuelve a mirar cada media hora.
+1. En **Ajustes → 🙋 Seerr** pones la dirección de tu Seerr y su clave de API (Seerr → Ajustes → General), y tu **token de Hispashare** (lo tienes en [hispashare.org/token](https://www.hispashare.org/token/)).
+2. UIspa lee las peticiones que aún no están disponibles (pendientes o aprobadas) y busca cada una con la **API oficial de Hispashare** por su código de IMDb, sin adivinar por el título. En las series se queda solo con los capítulos de la temporada pedida.
+3. Antes, mira tu Plex, Jellyfin, Emby o Kodi: lo que ya tienes no sale, aunque Seerr no se haya enterado; y en las series a medias solo ofrece los capítulos que te faltan («te faltan 3 de 10»).
+4. En la barra de arriba sale **🙋 Peticiones** con un contador de las que ya están en Hispashare. Al abrirla ves cada petición (quién la pidió y cuándo) con la versión de tu calidad ya elegida (★); puedes cambiarla en el desplegable.
+5. **📥 Mandar al NAS** la envía a Download Station como siempre (con la carpeta, la comprobación y los reintentos). Lo que aún no está en Hispashare se queda como «Todavía no está» y se vuelve a mirar cada media hora.
 
-En Seerr no se cambia nada: cuando la descarga llega a Plex, Seerr marca la petición como disponible (y avisa a quien la pidió) y desaparece sola de la lista.
+En Seerr no se cambia nada: cuando la descarga llega a tu servidor, Seerr marca la petición como disponible (y avisa a quien la pidió) y desaparece sola de la lista.
+
+El token es personal y se guarda solo en tu navegador. La API tiene un límite de consultas por hora, compartido con cualquier otro programa que use el mismo token (como [hispashare-torznab](https://github.com/ahhhv/hispashare-torznab)); UIspa hace como mucho una consulta por petición cada media hora y guarda las respuestas.
 
 ## Copia de seguridad
 
@@ -270,7 +273,7 @@ Las tres versiones comparten el mismo código; solo cambian el manifiesto y el s
 | `discover.js`, `discover.css` | ¿Qué veo esta noche? (cartas tipo Tinder) y estilos del tráiler |
 | `trailer.js`, `tmdb-bg.js` | Botón del tráiler en la ficha y conexión opcional con TMDB |
 | `ratings.js`, `omdb-bg.js` | Más valoraciones en la ficha (TMDB, Rotten Tomatoes, Metacritic, premios) y mapa de calor de capítulos (OMDb) |
-| `peticiones.js`, `seerr-bg.js` | «🙋 Peticiones»: lo pedido en Seerr, buscado en Hispashare y listo para mandar al NAS |
+| `peticiones.js`, `seerr-bg.js`, `hispashare-bg.js` | «🙋 Peticiones»: lo pedido en Seerr, buscado en Hispashare y listo para mandar al NAS |
 | `plex-search.js` | En las búsquedas, si ya lo tienes en tu servidor y en qué calidad |
 | `immersive.css`, `spotlight.js` | Diseño Inmersivo y su buscador tipo Spotlight |
 | `setup-bg.js` | Abre el asistente de configuración al instalar |

@@ -430,6 +430,17 @@
     </div>
     <div id="seerrStatus" role="status"></div>
     <p class="muted small">La dirección y la clave se guardan solo en este navegador y únicamente se envían a tu Seerr. UIspa solo lee las peticiones; no aprueba ni cambia nada.</p>
+
+    <h3>Token de Hispashare</h3>
+    <p class="muted">Las peticiones se buscan con la API oficial de Hispashare, por su código de IMDb. Para eso hace falta tu token personal: lo tienes en <a href="https://www.hispashare.org/token/" target="_blank" rel="noopener">hispashare.org/token</a> (con la sesión iniciada).</p>
+    <label for="hsToken">Token</label>
+    <input id="hsToken" type="password" autocomplete="off" spellcheck="false" placeholder="Pega aquí tu token de Hispashare">
+    <div class="actions">
+      <button id="hsSave" type="button">Probar y guardar</button>
+      <button id="hsRemove" type="button" class="ghost">Quitar</button>
+    </div>
+    <div id="hsStatus" role="status"></div>
+    <p class="muted small">El token es personal: no lo compartas. Se guarda solo en este navegador, únicamente se envía a la API de Hispashare y nunca se muestra en la consola. La API tiene un límite de consultas por hora, compartido con cualquier otro programa que use el mismo token; UIspa hace como mucho una consulta por petición cada media hora.</p>
   </section>
 
   <section id="sec-backup">
