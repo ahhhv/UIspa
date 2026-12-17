@@ -207,5 +207,12 @@
   const novSig = (m) => (m?.eps || []).join(",");
   const novKeys = (found, dismissed) => Object.entries(found || {}).filter(([k, m]) => m?.found && dismissed?.[k] !== novSig(m)).map(([k]) => k);
 
-  globalThis.__uispaCore = { qualityOf, matchesPref, parseEpisode, fileOf, isVideo, seasonsOfTitle, find, novelties, novSig, novKeys, due, readyKeys, TTL };
+  // ------------------------------------------------------------ toque navideño
+  // Gorro en el logo e icono de la barra con gorro: del 1 de diciembre al 6 de enero.
+  function xmas(d = new Date()) {
+    const m = d.getMonth();
+    return m === 11 || (m === 0 && d.getDate() <= 6);
+  }
+
+  globalThis.__uispaCore = { xmas, qualityOf, matchesPref, parseEpisode, fileOf, isVideo, seasonsOfTitle, find, novelties, novSig, novKeys, due, readyKeys, TTL };
 })();

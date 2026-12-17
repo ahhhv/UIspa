@@ -63,6 +63,12 @@ html.hcm .hcm-top-inner {
 }
 html.hcm .hcm-logo { font-weight: 800; font-size: 20px; letter-spacing: -.02em; white-space: nowrap; }
 html.hcm .hcm-logo span { color: var(--accent); }
+/* Toque navideño (1 de diciembre a 6 de enero): gorro sobre la H */
+html.hcm.hcm-xmas .hcm-logo span { position: relative; }
+html.hcm.hcm-xmas .hcm-logo span::before {
+  content: ""; position: absolute; left: -.58em; top: -.6em; width: 1.5em; height: 1.12em; pointer-events: none;
+  transform: rotate(-14deg); background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 36'%3E%3Cpath d='M15 27 C15 17 21 8 31 7 C39 6 45 13 46 26 Z' fill='%23d42a2a'/%3E%3Cpath d='M31 7 C22 5 12 9 8 20 L14 22 C16 16 21 12 28 13 Z' fill='%23d42a2a'/%3E%3Cpath d='M31 7 C39 6 45 13 46 26 L40 26 C40 17 36 11 31 9 Z' fill='%23a81c1c'/%3E%3Cpath d='M28 13 C22 12 16 16 14 22 L11 21 C14 15 20 11 28 12 Z' fill='%23a81c1c'/%3E%3Crect x='12' y='23' width='37' height='9' rx='4.5' fill='%23f4f1ea' transform='rotate(-4 30 27)' stroke='%2300000022' stroke-width='.8'/%3E%3Ccircle cx='8.5' cy='21.5' r='5.5' fill='%23f4f1ea' stroke='%2300000022' stroke-width='.8'/%3E%3Ccircle cx='7' cy='20' r='1.6' fill='%23fff'/%3E%3C/svg%3E");
+}
 html.hcm .hcm-nav { display: flex; flex-wrap: wrap; gap: 2px; flex: 0 1 auto; min-width: 0; }
 html.hcm .hcm-top-right { display: flex; align-items: center; gap: 4px 8px; margin-left: auto; flex: 1 1 auto; justify-content: flex-end; min-width: 0; }
 html.hcm .hcm-search { flex: 0 1 300px; min-width: 120px; }

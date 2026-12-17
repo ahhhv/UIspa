@@ -70,6 +70,9 @@ test('núcleo: capítulos, temporadas de las fichas y calidad', async (t) => {
   t.eq(ss('Chernobyl (Miniserie)'), 'todas', 'sin temporada');
   t.eq(JSON.stringify(C.qualityOf('WEB-DL 1080p: mkv (x265-AAC)')), '{"res":"1080","src":"webdl","codec":"x265"}', 'calidad');
   t.ok(C.matchesPref(C.qualityOf('BDRip 1080p'), { res: ['1080'] }) && !C.matchesPref(C.qualityOf('720p'), { res: ['1080'] }), 'calidad preferida');
+  const d = (m, day) => new Date(2026, m - 1, day);
+  t.ok(C.xmas(d(12, 1)) && C.xmas(d(12, 31)) && C.xmas(d(1, 6)), 'toque navideño: del 1 de diciembre al 6 de enero');
+  t.ok(!C.xmas(d(11, 30)) && !C.xmas(d(1, 7)) && !C.xmas(d(7, 15)), 'toque navideño: el resto del año, no');
 });
 
 test('núcleo: Novedades cuenta la temporada actual y las siguientes', async (t) => {
@@ -244,6 +247,28 @@ test('Popular: una por línea, título entero y la temporada aparte', async (t) 
   t.eq(cut, 0, 'ningún título cortado');
   t.ok(await p.locator('.hcm-pop-list').evaluate((ol) => ol.scrollHeight > ol.clientHeight), 'si no caben, se desplaza');
   await p.screenshot({ path: path.join(os.tmpdir(), 'uispa-popular.png'), clip: { x: 0, y: 0, width: 1300, height: 760 } });
+  await b.ctx.close();
+});
+
+test('Toque navideño: gorro en el logo según la fecha y el ajuste', async (t) => {
+  const b = await browser();
+  const p = await b.page('https://www.hispashare.org/'); await sleep(1500);
+  const state = () => p.evaluate(() => ({ cls: document.documentElement.classList.contains('hcm-xmas'),
+    hat: getComputedStyle(document.querySelector('.hcm-logo span'), '::before').backgroundImage.startsWith('url("data:image/svg') }));
+  const season = await b.sw.evaluate(() => globalThis.__uispaCore.xmas());
+  let s = await state();
+  t.eq(s.cls && s.hat, season, season ? 'en fechas: con gorro' : 'fuera de fechas: sin gorro');
+  if (season) await p.screenshot({ path: path.join(os.tmpdir(), 'uispa-gorro.png'), clip: { x: 0, y: 0, width: 700, height: 70 } });
+  await b.set({ look: { theme: 'dark', layout: 'grid', size: 'm', titleSize: 'm', infinite: true, xmas: false } }); await sleep(500);
+  s = await state();
+  t.ok(!s.cls && !s.hat, 'con el ajuste quitado: sin gorro');
+  const o = await b.page(b.base + 'options.html'); await sleep(800);
+  t.eq(await o.locator('#lookXmas').isChecked(), false, 'el ajuste se ve quitado');
+  await o.locator('#lookXmas').check(); await sleep(500);
+  t.eq((await b.sw.evaluate(() => chrome.storage.local.get('look'))).look.xmas, true, 'y se vuelve a poner desde Ajustes');
+  const icon = await b.sw.evaluate(() => chrome.action.setIcon({ path: { 16: 'icons/xmas16.png', 32: 'icons/xmas32.png' } }).then(() => 'ok', (e) => e.message));
+  t.eq(icon, 'ok', 'el icono navideño de la barra está en el paquete');
+  t.eq(b.errors.length, 0, 'sin errores');
   await b.ctx.close();
 });
 

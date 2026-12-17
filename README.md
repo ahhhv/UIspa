@@ -331,6 +331,10 @@ Las tres versiones salen del mismo código de `src/`; `scripts/build.js` les pon
 
 ## Novedades
 
+**5.0.1**
+- **🔥 Popular:** ahora es una lista numerada, un título por línea y entero (sin cortar), con la temporada o el año aparte a la derecha. Si no caben todos, se desplaza dentro del menú.
+- **Toque navideño:** del 1 de diciembre al 6 de enero, gorro de Navidad en el logo de Hispashare y en el icono de UIspa de la barra del navegador. Pasadas las fiestas se quita solo; si no te gusta, se quita en Ajustes → Apariencia.
+
 **5.0.0**
 - **⭐ Novedades** (barra de arriba): los capítulos nuevos de las series de tus favoritos que hay en Hispashare y aún no tienes, en tu calidad, contando desde la temporada actual (la última de la que tienes algo en Plex, Jellyfin, Emby o Kodi; si no tienes nada, la última publicada). Se mandan de un clic, o «Ahora no» hasta que salga algo más.
 - **🕘 Envíos** (barra de arriba): historial de 30 días de lo mandado al NAS o a la descarga remota, con cómo va cada uno según Download Station, aMule, aMuTorrent, Rucio o Mularr (bajando con su porcentaje, terminado, con fallos…), «📺 Ya en Plex» cuando ha llegado y **↻ Reintentar** lo que ha fallado.

@@ -80,7 +80,7 @@
   // Se guardan en la extensión y una copia en localStorage para aplicarlos
   // antes de pintar (theme-early.js).
   const ext = typeof browser !== "undefined" ? browser : (typeof chrome !== "undefined" ? chrome : null);
-  const LOOK_DEFAULT = { theme: "dark", layout: "grid", size: "m", titleSize: "m", infinite: true };
+  const LOOK_DEFAULT = { theme: "dark", layout: "grid", size: "m", titleSize: "m", infinite: true, xmas: true };
   let look = { ...LOOK_DEFAULT };
   try { look = { ...look, ...JSON.parse(localStorage.getItem("uispa-look") || "{}") }; } catch (_) {}
   const lightQuery = window.matchMedia ? matchMedia("(prefers-color-scheme: light)") : null;
@@ -93,6 +93,7 @@
     html.dataset.hcmLayout = look.layout || "grid";
     html.dataset.hcmSize = look.size || "m";
     html.dataset.hcmTitleSize = look.titleSize || "m";
+    html.classList.toggle("hcm-xmas", look.xmas !== false && !!globalThis.__uispaCore?.xmas?.());
     try { localStorage.setItem("uispa-look", JSON.stringify(look)); } catch (_) {}
     lookListeners.forEach((fn) => fn(look, prev));
   }

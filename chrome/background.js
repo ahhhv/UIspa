@@ -19,6 +19,22 @@
   }
   api.runtime.onInstalled.addListener(menus);
 
+  // Toque navideño: icono de la barra con gorro del 1 de diciembre al 6 de enero
+  // (se quita en Ajustes › Apariencia). El de la lista de extensiones no cambia.
+  const action = api.action || api.browserAction;
+  async function xmasIcon() {
+    const { look } = await api.storage.local.get("look").catch(() => ({}));
+    const on = look?.xmas !== false && !!globalThis.__uispaCore?.xmas?.();
+    const name = on ? "xmas" : "icon";
+    await Promise.resolve(action?.setIcon?.({ path: { 16: `icons/${name}16.png`, 32: `icons/${name}32.png` } })).catch(() => {});
+  }
+  api.runtime.onStartup.addListener(xmasIcon);
+  api.runtime.onInstalled.addListener(xmasIcon);
+  api.storage.onChanged.addListener((ch, area) => { if (area === "local" && ch.look) xmasIcon(); });
+  api.alarms.onAlarm.addListener((a) => { if (a.name === "uispa-xmas") xmasIcon(); });
+  api.alarms.get("uispa-xmas").then((a) => a || api.alarms.create("uispa-xmas", { periodInMinutes: 360 }), () => {});
+  xmasIcon();
+
   const send = (tabId, msg) => Promise.resolve(api.tabs.sendMessage(tabId, msg)).catch(() => {});
   api.contextMenus.onClicked.addListener((info, tab) => {
     if (!tab?.id) return;

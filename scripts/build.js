@@ -66,6 +66,7 @@ function build(out) {
     const m = manifestFor(browser, base);
     // solo los iconos que usa cada uno
     const used = new Set(Object.values(m.icons).concat(Object.values(m.action?.default_icon || {})).map((p) => path.basename(p)));
+    for (const s of ['16', '32']) used.add(`xmas${s}.png`);   // icono navideño de la barra (background.js)
     for (const icon of fs.readdirSync(path.join(dir, 'icons'))) if (!used.has(icon)) fs.rmSync(path.join(dir, 'icons', icon));
     fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify(m, null, 2) + '\n');
     if (m.background.service_worker) {
