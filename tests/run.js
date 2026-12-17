@@ -232,6 +232,21 @@ test('Barra de arriba: en su orden y en una fila', async (t) => {
   await b.ctx.close();
 });
 
+test('Popular: una por línea, título entero y la temporada aparte', async (t) => {
+  const b = await browser();
+  const p = await b.page('https://www.hispashare.org/'); await sleep(1500);
+  await p.locator('.hcm-dd-btn', { hasText: 'Popular' }).click(); await sleep(300);
+  const rows = await p.locator('.hcm-pop-list a').evaluateAll((as) => as.map((a) => [a.querySelector('.hcm-pop-n').textContent, a.querySelector('.hcm-pop-t').textContent, a.querySelector('.hcm-pop-tag')?.textContent || '']));
+  t.eq(rows.length, 25, 'todos');
+  t.eq(rows[1].join(' · '), '2 · Tulsa King · Temp. 3', 'temporada aparte');
+  t.eq(rows[2].join(' · '), '3 · El único carterista · 2025', 'el año, también aparte');
+  const cut = await p.locator('.hcm-pop-t').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).length);
+  t.eq(cut, 0, 'ningún título cortado');
+  t.ok(await p.locator('.hcm-pop-list').evaluate((ol) => ol.scrollHeight > ol.clientHeight), 'si no caben, se desplaza');
+  await p.screenshot({ path: path.join(os.tmpdir(), 'uispa-popular.png'), clip: { x: 0, y: 0, width: 1300, height: 760 } });
+  await b.ctx.close();
+});
+
 test('Download Station: reintenta lo que falla y no pierde envíos', async (t) => {
   const b = await browser(); await b.set({ dsUrl: S.url(srv.ds), dsUser: 'u', dsPass: 'x' });
   srv.ds.state.tasks.length = 0; srv.ds.state.log.length = 0;

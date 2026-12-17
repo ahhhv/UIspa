@@ -136,10 +136,20 @@
     const popBlock = $$(".BLOCK_CONTAINER").find((b) => /popular/i.test(txt($(".TITLE", b))));
     let popular = null;
     if (popBlock) {
-      const ul = h("ul", {}, $$(".CONTENT a", popBlock).map((a) => h("li", {}, h("a", { href: a.getAttribute("href"), title: a.title || txt(a) }, txt(a)))));
+      // Una por línea y numeradas, con el título entero y la temporada (o el año)
+      // aparte; si no caben, se desplaza (antes, en tres columnas, se cortaban)
+      const links = $$(".CONTENT a", popBlock);
+      const ol = h("ol", { class: "hcm-pop-list" }, links.map((a, i) => {
+        const full = a.title || txt(a);
+        let { title, tag } = splitTitle(txt(a));
+        const y = !tag && /^(.*?)\s*\((\d{4})\)$/.exec(title);
+        if (y) { title = y[1]; tag = y[2]; }
+        return h("li", {}, h("a", { href: a.getAttribute("href"), title: full },
+          h("span", { class: "hcm-pop-n" }, String(i + 1)), h("span", { class: "hcm-pop-t" }, title), tag ? h("span", { class: "hcm-pop-tag" }, tag) : null));
+      }));
       popular = h("div", { class: "hcm-dd" },
         h("button", { type: "button", class: "hcm-dd-btn" }, "🔥 Popular", h("span", { class: "hcm-caret" }, "▾")),
-        h("div", { class: "hcm-dd-menu hcm-cols" }, ul));
+        h("div", { class: "hcm-dd-menu hcm-pop" }, h("div", { class: "hcm-pop-head" }, `Lo más popular · ${links.length}`), ol));
     }
 
     // Buscador

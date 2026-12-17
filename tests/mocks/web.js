@@ -2,12 +2,17 @@
 const crypto = require('crypto');
 const H = (s) => crypto.createHash('md5').update(s).digest('hex').toUpperCase();
 // como la web real: menús de géneros, populares, búsqueda avanzada y usuario (inventado)
+const POPULAR = ['En nombre de otro', 'Tulsa King (Temporada 3)', 'El único carterista (2025)', 'Marshals: Una historia de Yellowstone (Temporada 1)',
+  'Dexter: Resurrección (Temporada 1)', 'Percy Jackson y los dioses del Olimpo (Temporada 2)', 'Tiempo de victoria (Temporadas 1 y 2)', 'Un mal día',
+  'Quasimodo, el alma de París', 'Sticks: Cracks del golf (Temporada 1)', 'FBI (Temporadas 1 a 7)', 'La que se avecina (Temp. 1 a 17)', 'Marusía. Viento del norte',
+  'Numb3rs (Serie completa)', 'La II Guerra Mundial en color (Miniserie)', 'El quinto elemento', 'Los asesinatos de Midsomer (Temporada 24)', 'Bárbaros (1,2ª Temporada)',
+  'Matar a un oso (2025)', 'Momo', 'Scorpion', 'Shelter: El protector', 'Ha-chan, Shake Your Booty! (Temporada 1)', 'Cómo robar un banco', 'Las pistolas del diablo'];
 const MENU = (id, name) => `<div id="EXP_${id}"><span>${name}</span><ul><li><a href="/?genre=${id}1">Acción</a></li><li><a href="/?genre=${id}2">Drama</a></li></ul></div>`;
 const shell = (c) => `<!doctype html><html><head><meta charset="utf-8"><title>HispaShare</title></head><body>
 <div class="EXPAND">${MENU(1, 'Películas')}${MENU(2, 'Series')}${MENU(3, 'Documentales')}${MENU(4, 'Música')}</div>
 <div class="CONTAINER"><div class="LEFT"><div class="BLOCK_CONTAINER"><div class="TITLE">Menú</div><div class="CONTENT"><a href="/">Inicio</a></div></div>
 <div class="BLOCK_CONTAINER"><div class="TITLE">Usuario</div><div class="CONTENT"><img src="/img/avatar.png"><form name="form_login"><span class="SEPC">usuario_de_prueba</span></form></div></div>
-<div class="BLOCK_CONTAINER"><div class="TITLE">Lo más popular</div><div class="CONTENT"><a href="/?view=title&id=901">Matrix</a></div></div>
+<div class="BLOCK_CONTAINER"><div class="TITLE">Lo más popular</div><div class="CONTENT">${POPULAR.map((t, i) => `<a href="/?view=title&id=${1000 + i}">${t}</a>`).join('<br>')}</div></div>
 <div id="BLOCK_SEARCH3"><form><input name="q"></form></div></div><div class="CENTER">${c}</div></div></body></html>`;
 const CAT = [
   { id: 901, type: 'Películas', title: 'Matrix', year: 1999 },

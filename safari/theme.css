@@ -90,6 +90,14 @@ html.hcm .hcm-dd-menu.hcm-cols ul { columns: 3 150px; column-gap: 4px; width: mi
 html.hcm .hcm-dd-menu { max-width: calc(100vw - 16px); box-sizing: border-box; }
 html.hcm .hcm-dd-menu a { display: block; padding: 6px 10px; border-radius: 6px; font-size: 14px; break-inside: avoid; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html.hcm .hcm-dd-menu a:hover { background: var(--surface-2); }
+/* 🔥 Popular: lista numerada, una por línea, con la temporada aparte y desplazamiento */
+html.hcm .hcm-dd-menu.hcm-pop { width: min(440px, calc(100vw - 32px)); padding: 10px 6px 8px; }
+html.hcm .hcm-pop-head { padding: 2px 10px 8px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+html.hcm .hcm-pop-list { list-style: none; margin: 0; padding: 0 4px 0 0; max-height: min(70vh, 560px); overflow-y: auto; overscroll-behavior: contain; }
+html.hcm .hcm-pop-list a { display: flex; align-items: baseline; gap: 10px; white-space: normal; }
+html.hcm .hcm-pop-n { flex: none; width: 22px; text-align: right; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+html.hcm .hcm-pop-t { flex: 1; min-width: 0; }
+html.hcm .hcm-pop-tag { flex: none; max-width: 40%; color: var(--muted); font-size: 12px; text-align: right; }
 html.hcm .hcm-login { padding: 12px; text-align: center; }
 
 html.hcm .hcm-search input {
