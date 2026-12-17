@@ -331,6 +331,9 @@ Las tres versiones salen del mismo código de `src/`; `scripts/build.js` les pon
 
 ## Novedades
 
+**5.0.2**
+- **🔥 Popular:** ahora sí salen los títulos enteros. Hispashare los manda recortados («Tulsa King (Temp...») y la 5.0.1 los enseñaba tal cual; ahora se coge el nombre completo que la web guarda aparte.
+
 **5.0.1**
 - **🔥 Popular:** ahora es una lista numerada, un título por línea y entero (sin cortar), con la temporada o el año aparte a la derecha. Si no caben todos, se desplaza dentro del menú.
 - **Toque navideño:** del 1 de diciembre al 6 de enero, gorro de Navidad en el logo de Hispashare y en el icono de UIspa de la barra del navegador. Pasadas las fiestas se quita solo; si no te gusta, se quita en Ajustes → Apariencia.

@@ -245,6 +245,9 @@ test('Popular: una por línea, título entero y la temporada aparte', async (t) 
   t.eq(rows[2].join(' · '), '3 · El único carterista · 2025', 'el año, también aparte');
   const cut = await p.locator('.hcm-pop-t').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).length);
   t.eq(cut, 0, 'ningún título cortado');
+  // como en la web de verdad: el texto viene cortado y el nombre entero, en el title con un número al final
+  t.eq(await p.locator('.hcm-pop-t').evaluateAll((els) => els.filter((e) => /\.\.\.|…|\(\d+\)$/.test(e.textContent)).length), 0, 'el nombre entero, sin «...» ni el número del final');
+  t.eq(rows[3][1], 'Marshals: Una historia de Yellowstone', 'los largos, enteros');
   t.ok(await p.locator('.hcm-pop-list').evaluate((ol) => ol.scrollHeight > ol.clientHeight), 'si no caben, se desplaza');
   await p.screenshot({ path: path.join(os.tmpdir(), 'uispa-popular.png'), clip: { x: 0, y: 0, width: 1300, height: 760 } });
   await b.ctx.close();

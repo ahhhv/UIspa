@@ -141,8 +141,10 @@
       // aparte; si no caben, se desplaza (antes, en tres columnas, se cortaban)
       const links = $$(".CONTENT a", popBlock);
       const ol = h("ol", { class: "hcm-pop-list" }, links.map((a, i) => {
-        const full = a.title || txt(a);
-        let { title, tag } = splitTitle(txt(a));
+        // La web corta el texto («Tulsa King (Temp...»); el nombre entero viene en
+        // el title, con un número al final: «Tulsa King (Temporadas 1-2-3-4) (1944)»
+        const full = (a.title || "").replace(/\s*\(\d+\)\s*$/, "").trim() || txt(a);
+        let { title, tag } = splitTitle(full);
         const y = !tag && /^(.*?)\s*\((\d{4})\)$/.exec(title);
         if (y) { title = y[1]; tag = y[2]; }
         return h("li", {}, h("a", { href: a.getAttribute("href"), title: full },

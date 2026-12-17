@@ -12,7 +12,7 @@ const shell = (c) => `<!doctype html><html><head><meta charset="utf-8"><title>Hi
 <div class="EXPAND">${MENU(1, 'Películas')}${MENU(2, 'Series')}${MENU(3, 'Documentales')}${MENU(4, 'Música')}</div>
 <div class="CONTAINER"><div class="LEFT"><div class="BLOCK_CONTAINER"><div class="TITLE">Menú</div><div class="CONTENT"><a href="/">Inicio</a></div></div>
 <div class="BLOCK_CONTAINER"><div class="TITLE">Usuario</div><div class="CONTENT"><img src="/img/avatar.png"><form name="form_login"><span class="SEPC">usuario_de_prueba</span></form></div></div>
-<div class="BLOCK_CONTAINER"><div class="TITLE">Lo más popular</div><div class="CONTENT">${POPULAR.map((t, i) => `<a href="/?view=title&id=${1000 + i}">${t}</a>`).join('<br>')}</div></div>
+<div class="BLOCK_CONTAINER"><div class="TITLE">Lo más popular</div><div class="CONTENT">${POPULAR.map((t, i) => `\n<b>·</b> <a href="?view=title&amp;id=${1000 + i}" title="${t} (${2500 - i * 37})">${t.length > 17 ? t.slice(0, 16) + '...' : t}</a><br>`).join('')}</div></div>
 <div id="BLOCK_SEARCH3"><form><input name="q"></form></div></div><div class="CENTER">${c}</div></div></body></html>`;
 const CAT = [
   { id: 901, type: 'Películas', title: 'Matrix', year: 1999 },

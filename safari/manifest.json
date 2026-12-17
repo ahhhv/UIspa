@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "UIspa",
-  "version": "5.0.1",
+  "version": "5.0.2",
   "description": "Rediseño de Hispashare: copia ed2k, envío a eMule, aMule o Synology, aviso de lo que tienes en Plex, Jellyfin, Emby o Kodi, y Seerr.",
   "icons": {
     "16": "icons/icon16.png",
