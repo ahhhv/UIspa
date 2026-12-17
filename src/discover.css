@@ -217,6 +217,7 @@ html.hcm .hcm-req-line { margin-top: 6px; display: flex; flex-wrap: wrap; align-
 html.hcm .hcm-req-ok { color: #6fcf8f; font-weight: 700; } html.hcm .hcm-req-ok small { color: var(--muted); font-weight: 400; }
 html.hcm .hcm-req-none { color: var(--muted); } html.hcm .hcm-req-part { color: #e0a84a; }
 html.hcm .hcm-req-sent { flex-basis: 100%; color: #8fb8ff; }
+html.hcm .hcm-req-warn { flex-basis: 100%; color: #f0b429; font-size: 12.5px; }
 html.hcm .hcm-req-wait { color: var(--muted); display: inline-flex; align-items: center; gap: 8px; }
 html.hcm .hcm-req-spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--accent); animation: hcm-req-spin .8s linear infinite; }
 @keyframes hcm-req-spin { to { transform: rotate(360deg); } }

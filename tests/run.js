@@ -98,6 +98,33 @@ test('núcleo: Novedades cuenta la temporada actual y las siguientes', async (t)
   t.ok(r4.from === 5 && r4.eps[0] === '5x1', 'favorito de una temporada: nunca antes de esa');
 });
 
+test('núcleo: Novedades manda la versión que sigues', async (t) => {
+  const ctx = { globalThis: {} }; ctx.globalThis = ctx;
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'src/core.js'), 'utf8'), ctx);
+  const C = ctx.__uispaCore;
+  const ed = (n, size) => `ed2k://|file|${n}|${size}|${require('crypto').createHash('md5').update(n).digest('hex')}|/`;
+  // dos versiones del mismo capítulo nuevo: la gorda (x264) trae más y es más reciente
+  const x264 = (eps) => ({ info: 'WEB-DL 1080p', format: 'mkv', video: 'x264', audio: 'EAC3', date: '2026-12-17', elinks: eps.map((e) => ed(`Elsbeth 4x0${e} x264.mkv`, 2440000000 + e)) });
+  const x265 = (eps) => ({ info: 'WEBRip 1080p', format: 'mkv', video: 'x265', audio: 'EAC3', date: '2026-12-16', elinks: eps.map((e) => ed(`Elsbeth 4x0${e} x265.mkv`, 1090000000 + e)) });
+  const run = (rels, have, extra = {}) => C.novelties({ id: 1, title: 'Elsbeth', tag: 'Temporadas 1-2-3-4', imdb: 'tt0' }, {
+    origin: 'https://x', qpref: { res: ['1080'] }, sent: new Set(), ...extra,
+    hsImdb: async () => ({ ok: true, configured: true, titles: [{ id: 1, type: 'series', title: 'Elsbeth', updated: 1, releases: rels }] }),
+    lookup: async () => ({ results: [{ found: true, server: 'Plex', episodes: have }] }) });
+  const mine = (e, size, codec = 'hevc') => ({ s: 4, e, files: [{ size, res: '1080', codec }] });
+  const r1 = await run([x264([1, 2, 3, 4]), x265([1, 2, 3])], [mine(1, 1090000001), mine(2, 1090000002)]);
+  t.ok(/WEBRip/.test(r1.versions[0].name) && r1.versions[0].mine === 'exact', 'primero la de los archivos que ya tienes, aunque la otra traiga más');
+  t.eq(r1.versions[0].eps.join(','), '4x3', 'y de ella, solo lo nuevo');
+  const r2 = await run([x264([1, 2, 3]), x265([1, 2])], [mine(1, 1090000001), mine(2, 1090000002)]);
+  t.ok(r2.found && !r2.versions[0].mine && /WEBRip/.test(r2.yours), 'si aún no ha salido en la tuya: avisa con la otra y dice cuál es la tuya');
+  const r3 = await run([x264([1, 2, 3]), x265([1, 2, 3])], [mine(1, 1), mine(2, 2)]);
+  t.eq(r3.versions[0].mine, 'quality', 'sin el mismo archivo: la de tu resolución y códec');
+  const r4 = await run([x264([1, 2, 3]), x265([1, 2, 3])], [mine(1, 1, ''), mine(2, 2, '')], { lastSent: 'WEBRip 1080p · MKV · x265 · EAC3' });
+  t.eq(r4.versions[0].mine, 'sent', 'y si no, la última que mandaste de esa serie');
+  const hash = (n) => require('crypto').createHash('md5').update(n).digest('hex').toUpperCase();
+  const r5 = await run([x264([1, 2, 3]), x265([1, 2, 3])], [mine(1, 1090000001), mine(2, 1090000002)], { sent: new Set([hash('Elsbeth 4x03 x264.mkv')]) });
+  t.ok(!r5.found, 'mandado ya en una versión: no se vuelve a ofrecer en la otra');
+});
+
 test('Peticiones: lista, servidor multimedia, fichas por temporada y envíos', async (t) => {
   const b = await browser(); await b.set(ALL());
   const p = await b.page('https://www.hispashare.org/#peticiones');

@@ -93,13 +93,15 @@
       return h("div", { class: "hcm-req-row hcm-req-done" }, pic, head, acts);
     }
     const sel = h("select", { class: "hcm-req-ver", "aria-label": "Versión" },
-      m.versions.map((v, i) => h("option", { value: String(i) }, `${v.pref ? "★ " : ""}${v.name} · ${v.files} cap.${v.bytes ? " · " + fmtSize(v.bytes) : ""}`)));
+      m.versions.map((v, i) => h("option", { value: String(i) }, `${v.mine ? "✓ La tuya · " : v.pref ? "★ " : ""}${v.name} · ${v.files} cap.${v.bytes ? " · " + fmtSize(v.bytes) : ""}`)));
     const part = h("small", { class: "hcm-req-part" });
     const ficha = h("a", { class: "hcm-req-ghost", target: "_blank", rel: "noopener" }, "Ficha ↗");
     const upd = () => { const v = m.versions[Number(sel.value) || 0]; part.textContent = ` · ${epList(v.eps)}`; ficha.href = v.href || m.href; };
     sel.addEventListener("change", upd); upd();
     const n = m.eps.length;
     head.append(h("div", { class: "hcm-req-line" }, h("span", { class: "hcm-req-ok" }, `✨ ${n === 1 ? "1 capítulo nuevo" : `${n} capítulos nuevos`}`), " ", sel, part));
+    // lo nuevo aún no está en la versión que sigues: se avisa igual, pero se dice
+    if (m.yours && !m.versions[0]?.mine) head.append(h("div", { class: "hcm-req-warn" }, `⚠ Aún no ha salido en la tuya (${m.yours}); estas son otras versiones`));
     // destinos: el NAS (o el primero configurado) grande y los demás en el menú ▾
     const st = globalThis.__uispaSend?.status?.() || {};
     const S = globalThis.__uispaSend;

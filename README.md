@@ -331,6 +331,10 @@ Las tres versiones salen del mismo código de `src/`; `scripts/build.js` les pon
 
 ## Novedades
 
+**5.0.3**
+- **✨ Novedades manda la versión que sigues:** si una serie tiene varias versiones (por ejemplo WEB-DL x264 y WEBRip x265), ahora va primera la que ya tienes en tu servidor, marcada «✓ La tuya»: la de los mismos archivos que tienes; si no, la de tu resolución y códec; si no, la última que mandaste de esa serie. Si el capítulo nuevo aún no ha salido en tu versión, avisa igual pero lo dice.
+- Un capítulo ya mandado en una versión no vuelve a salir como nuevo en otra.
+
 **5.0.2**
 - **🔥 Popular:** ahora sí salen los títulos enteros. Hispashare los manda recortados («Tulsa King (Temp...») y la 5.0.1 los enseñaba tal cual; ahora se coge el nombre completo que la web guarda aparte.
 

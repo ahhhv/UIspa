@@ -171,29 +171,64 @@
     const lastOut = Math.max(0, ...rels.flatMap((x) => x.files.map((y) => y.ep.season)));
     const from = Math.max(single, lastHave || (single ? 0 : lastOut));
     const sent = deps.sent || new Set();
+    // capítulos ya mandados en cualquier versión: no se vuelven a ofrecer en otra
+    const sentEps = new Set(rels.flatMap((r) => r.files.filter((x) => sent.has(x.hash)).flatMap((x) => x.ep.episodes.map((e) => `${x.ep.season}x${e}`))));
+    // La versión que sigues: la de los archivos que ya tienes (mismo tamaño exacto
+    // que en el servidor, como «✓ Tienes esta versión» de la ficha); si no, la de tu
+    // misma resolución y códec en la última temporada que tienes; si no, la última
+    // que mandaste de esta serie desde Novedades.
+    const mine = yours({ hits, lastHave, rels, lastSent: deps.lastSent || "" });
     const pref = deps.qpref && ["res", "src", "codec"].some((k) => deps.qpref[k]?.length) ? deps.qpref : null;
     const versions = [], allEps = new Set();
     let other = 0;
     for (const { t, rel, files: all } of rels) {
       const files = all.filter((x) => x.ep.season >= from)
-        .filter((x) => !x.ep.episodes.every((e) => have.has(`${x.ep.season}x${e}`)) && !sent.has(x.hash));
+        .filter((x) => !x.ep.episodes.every((e) => have.has(`${x.ep.season}x${e}`) || sentEps.has(`${x.ep.season}x${e}`)));
       if (!files.length) continue;
       const q = qualityOf([rel.info, rel.format, rel.video].join(" "));
-      if (pref && !matchesPref(q, pref)) { other++; continue; }
+      const isMine = mine.rel === rel ? mine.why : null;
+      if (pref && !isMine && !matchesPref(q, pref)) { other++; continue; }
       const eps = new Set(files.flatMap((x) => x.ep.episodes.map((e) => `${x.ep.season}x${e}`)));
       eps.forEach((e) => allEps.add(e));
       versions.push({
-        name: [rel.info, rel.format ? rel.format.toUpperCase() : "", rel.video, rel.audio].filter(Boolean).join(" · ") || "Versión sin nombre",
+        name: verName(rel), mine: isMine,
         links: files.map((x) => x.link), files: eps.size, bytes: files.reduce((n, x) => n + x.size, 0),
         pref: !!pref, date: rel.date || "", href: `${deps.origin}/?view=title&id=${t.id}`, eps: [...eps]
       });
     }
-    versions.sort((x, y) => y.files - x.files || String(y.date).localeCompare(String(x.date)));
+    versions.sort((x, y) => !!y.mine - !!x.mine || y.files - x.files || String(y.date).localeCompare(String(x.date)));
     const order = (a, b) => { const [s1, e1] = a.split("x").map(Number), [s2, e2] = b.split("x").map(Number); return s1 - s2 || e1 - e2; };
     const updated = Math.max(0, ...titles.map((t) => t.updated || 0));
-    const base = { href: `${deps.origin}/?view=title&id=${f.id}`, have: have.size, server: hits[0]?.server || "", updated, from };
+    const base = { href: `${deps.origin}/?view=title&id=${f.id}`, have: have.size, server: hits[0]?.server || "", updated, from,
+      yours: mine.rel ? verName(mine.rel) : null };
     if (!versions.length) return { ...base, found: false, why: other ? "Hay capítulos nuevos, pero no en tu calidad" : `Al día desde la temporada ${from || "actual"}` };
     return { ...base, found: true, versions, eps: [...allEps].sort(order) };
+  }
+
+  const verName = (rel) => [rel.info, rel.format ? rel.format.toUpperCase() : "", rel.video, rel.audio].filter(Boolean).join(" · ") || "Versión sin nombre";
+  const normRes = (r) => { const t = String(r || "").toLowerCase(); return /2160|4k|uhd/.test(t) ? "2160" : /1080/.test(t) ? "1080" : /720/.test(t) ? "720" : t ? "sd" : ""; };
+  const normCodec = (c) => { const t = String(c || "").toLowerCase(); return /hevc|265/.test(t) ? "x265" : /avc|264/.test(t) ? "x264" : /av1/.test(t) ? "av1" : ""; };
+  // { rel, why: "exact" | "quality" | "sent" } o { rel: null }
+  function yours({ hits, lastHave, rels, lastSent }) {
+    const eps = hits.flatMap((x) => x.episodes || []);
+    // primero en la última temporada que tienes (las antiguas pueden venir de otro pack)
+    for (const pool of [eps.filter((ep) => ep.s === lastHave), eps]) {
+      const sizes = new Set(pool.flatMap((ep) => (ep.files || []).map((x) => x.size)).filter(Boolean));
+      let best = null, n = 0;
+      for (const r of rels) {
+        const k = r.files.filter((x) => x.size && sizes.has(x.size)).length;
+        if (k > n || (k && k === n && String(r.rel.date) > String(best.rel.date))) { best = r; n = k; }
+      }
+      if (best) return { rel: best.rel, why: "exact" };
+    }
+    const recent = eps.filter((ep) => ep.s === lastHave).flatMap((ep) => ep.files || []);
+    const res = new Set(recent.map((x) => normRes(x.res)).filter(Boolean)), codec = new Set(recent.map((x) => normCodec(x.codec)).filter(Boolean));
+    if (res.size === 1 && codec.size === 1) {
+      const same = rels.filter((r) => { const q = qualityOf([r.rel.info, r.rel.format, r.rel.video].join(" ")); return res.has(q.res) && codec.has(q.codec); });
+      if (same.length === 1) return { rel: same[0].rel, why: "quality" };
+    }
+    const prev = lastSent && rels.find((r) => verName(r.rel) === lastSent);
+    return prev ? { rel: prev.rel, why: "sent" } : { rel: null };
   }
 
   // ¿Toca volver a buscarla? Lo encontrado se guarda 6 h; lo que no está, 30 min;

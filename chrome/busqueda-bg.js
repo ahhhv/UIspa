@@ -55,7 +55,7 @@
   // o "local" (sin consultar la API: tras mandar algo, por ejemplo)
   async function scanFavorites(changed, mode = "scan") {
     const favs = await favorites();
-    const st = await api.storage.local.get(["qualityPref", "novFound", "favImdb"]);
+    const st = await api.storage.local.get(["qualityPref", "novFound", "favImdb", "novSent"]);
     const favImdb = st.favImdb || {}, old = st.novFound || {}, fresh = {};
     const byId = new Map((changed?.titles || []).map((t) => [String(t.id), t.imdb]));
     const sent = await sentHashes();
@@ -72,7 +72,7 @@
         : changed ? changed.imdb.has(imdb) || changed.ids.has(id) : C.due(m));
       if (ask && (await Hs().low())) ask = false;   // poco cupo: con lo guardado
       const deps = {
-        origin: ORIGIN, qpref: st.qualityPref || null, sent,
+        origin: ORIGIN, qpref: st.qualityPref || null, sent, lastSent: st.novSent?.[id]?.version || "",
         lookup: (query) => globalThis.__uispaMedia.lookup(query),
         hsImdb: (x) => Hs().byImdb(x, null, ask ? { force: true } : { cached: true }).then((r) => ({ ok: true, ...r }), (e) => ({ ok: false, error: e.message }))
       };
