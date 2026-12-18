@@ -246,6 +246,18 @@ test('Novedades: capítulos nuevos de las series favoritas', async (t) => {
   await b.ctx.close();
 });
 
+test('Página: sin desplazamiento lateral (body de 100vw de la web)', async (t) => {
+  const b = await browser();
+  const p = await b.page('https://www.hispashare.org/'); await sleep(1500);
+  // la web pone body { width: 100vw }, que con barra de desplazamiento vertical
+  // (Firefox en Mac con «mostrar siempre», Windows) mide 15 px más que la ventana
+  await p.addStyleTag({ content: 'BODY { width: calc(100vw + 15px); height: 100vh; }' });
+  await sleep(200);
+  t.eq(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0, 'la página no se sale de lado');
+  t.eq(b.errors.length, 0, 'sin errores');
+  await b.ctx.close();
+});
+
 test('Barra de arriba: en su orden y en una fila', async (t) => {
   const b = await browser(); await b.set(ALL()); await b.sw.evaluate(() => globalThis.__uispaScan.run());
   const p = await b.page('https://www.hispashare.org/'); await sleep(2500);

@@ -331,6 +331,9 @@ Las tres versiones salen del mismo código de `src/`; `scripts/build.js` les pon
 
 ## Novedades
 
+**5.0.4**
+- Adiós al desplazamiento lateral de la página. La web de Hispashare da al cuerpo de la página el ancho de la ventana *incluida* la barra de desplazamiento vertical, así que con barras siempre visibles (Firefox en Mac con esa opción, Windows) se salía unos píxeles de lado.
+
 **5.0.3**
 - **✨ Novedades manda la versión que sigues:** si una serie tiene varias versiones (por ejemplo WEB-DL x264 y WEBRip x265), ahora va primera la que ya tienes en tu servidor, marcada «✓ La tuya»: la de los mismos archivos que tienes; si no, la de tu resolución y códec; si no, la última que mandaste de esa serie. Si el capítulo nuevo aún no ha salido en tu versión, avisa igual pero lo dice.
 - Un capítulo ya mandado en una versión no vuelve a salir como nuevo en otra.
