@@ -48,7 +48,7 @@
   }
 
   // ------------------------------------------------------------ página
-  let view = null, list = null, status = null, pill = null, tabsEl = null, open = false, sends = [], tab = "all", timer = null, busy = false;
+  let view = null, list = null, status = null, pill = null, tabsEl = null, clear = null, open = false, sends = [], tab = "all", timer = null, busy = false;
   const GROUPS = { all: () => true, running: (e) => e.status.state === "running", error: (e) => e.status.state === "error",
     done: (e) => ["done", "inServer", "gone"].includes(e.status.state) };
   function build() {
@@ -57,11 +57,14 @@
     pill = h("span", { class: "hcm-req-ready hcm-snd-run", hidden: true });
     tabsEl = h("div", { class: "hcm-snd-tabs", role: "tablist" });
     let armed = false;
-    const clear = h("button", { type: "button", class: "hcm-req-ghost", onclick: async () => {
-      if (!armed) { armed = true; clear.textContent = "🗑 ¿Seguro? Pulsa otra vez"; setTimeout(() => { armed = false; clear.textContent = "🗑 Vaciar"; }, 4000); return; }
-      await api.runtime.sendMessage({ action: "sends-clear" }).catch(() => {});
-      armed = false; clear.textContent = "🗑 Vaciar"; load();
-    } }, "🗑 Vaciar");
+    // solo quita los terminados: lo que está bajando o ha fallado se queda
+    clear = h("button", { type: "button", class: "hcm-req-ghost", title: "Quita de la lista los envíos terminados; los que siguen bajando o han fallado se quedan", onclick: async () => {
+      const ids = sends.filter(GROUPS.done).map((e) => e.id);
+      if (!ids.length) return;
+      if (!armed) { armed = true; clear.textContent = `🗑 ¿Quitar ${ids.length === 1 ? "1 terminado" : `${ids.length} terminados`}? Pulsa otra vez`; setTimeout(() => { armed = false; paintClear(); }, 4000); return; }
+      await api.runtime.sendMessage({ action: "sends-clear", ids }).catch(() => {});
+      armed = false; load();
+    } }, "🗑 Vaciar terminados");
     view = h("section", { class: "hcm-req hcm-snd", "aria-label": "Envíos" },
       h("div", { class: "hcm-req-head" },
         h("h1", {}, "🕘 Envíos"), pill, h("div", { class: "hcm-req-spacer" }),
@@ -122,7 +125,15 @@
       h("div", { class: "hcm-snd-state" }, chip(e)), forget);
   }
 
+  function paintClear() {
+    if (!clear) return;
+    const n = sends.filter(GROUPS.done).length;
+    clear.textContent = n ? `🗑 Vaciar terminados (${n})` : "🗑 Vaciar terminados";
+    clear.disabled = !n;
+  }
+
   function paint() {
+    paintClear();
     if (!view) return;
     const counts = Object.fromEntries(Object.entries(GROUPS).map(([k, f]) => [k, sends.filter(f).length]));
     const names = { all: "Todo", running: "En marcha", error: "Con fallos", done: "Terminado" };

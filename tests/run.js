@@ -188,15 +188,17 @@ test('Envíos: historial con el estado del NAS y de la descarga remota', async (
   const b = await browser(); await b.set(ALL());
   srv.ds.state.tasks.length = 0;
   const L = (name, h) => `ed2k://|file|${name}|1000000|${h.repeat(32)}|/`;
-  await b.sw.evaluate(async ([a, c, d]) => {
+  await b.sw.evaluate(async ([a, c, d, e]) => {
     await globalThis.__uispaSynology.add([a, c], 'video/Series/The Bear', null, { from: 'novedades', title: 'The Bear', info: { title: 'The Bear', type: 'show' } });
     await globalThis.__uispaSynology.add([d], '', null, { from: 'ficha', title: 'Otra' });
-  }, [L('The Bear 4x08.mkv', 'C'), L('The Bear 4x09 SIEMPRE.mkv', 'D'), L('Breaking Bad 1x01.mkv', 'E')]);
+    await globalThis.__uispaSynology.add([e], '', null, { from: 'ficha', title: 'Hecha' });
+  }, [L('The Bear 4x08.mkv', 'C'), L('The Bear 4x09 SIEMPRE.mkv', 'D'), L('Breaking Bad 1x01.mkv', 'E'), L('Hecha HECHO.mkv', 'A')]);
   await b.sw.evaluate(() => globalThis.__uispaAmule.add(['ed2k://|file|Elsbeth.3x01.mkv|1000|' + 'F'.repeat(32) + '|/'], undefined, { from: 'peticiones', title: 'Elsbeth', by: 'Ana' }));
   const p = await b.page('https://www.hispashare.org/#envios');
-  await until(async () => (await p.locator('.hcm-snd-row').count()) === 3);
+  await until(async () => (await p.locator('.hcm-snd-row').count()) === 4);
   const all = await p.locator('.hcm-snd-row').allInnerTexts();
-  t.eq(all.length, 3, 'tres envíos');
+  t.eq(all.length, 4, 'cuatro envíos');
+  t.ok(/Hecha[\s\S]*Terminado/.test(all.find((r) => /Hecha/.test(r)) || ''), 'NAS: terminado');
   const rows = [all.find((r) => /Elsbeth/.test(r)) || '', all.find((r) => /The Bear/.test(r)) || '', all.find((r) => /Otra/.test(r)) || ''];
   t.ok(/Elsbeth[\s\S]*aMuTorrent[\s\S]*desde Peticiones \(pedida por Ana\)/.test(rows[0]), 'descarga remota: destino y origen');
   t.ok(/Bajando · 20 %/.test(rows[0]), 'descarga remota: progreso desde aMuTorrent (' + rows[0].replace(/\s+/g, ' ') + ')');
@@ -208,6 +210,20 @@ test('Envíos: historial con el estado del NAS y de la descarga remota', async (
   await p.locator('.hcm-snd-row button', { hasText: 'Reintentar' }).click();
   await until(async () => srv.ds.state.log.slice(before).some((l) => /^crear The Bear 4x09/.test(l)), 6000);
   t.ok(srv.ds.state.log.slice(before).some((l) => /^crear The Bear 4x09/.test(l)), 'reintentar reenvía el que falló');
+  // «Vaciar terminados»: solo los terminados; lo que baja o falló se queda
+  await p.locator('.hcm-snd-tab', { hasText: 'Todo' }).click();
+  await until(async () => /\(1\)/.test(await p.locator('button', { hasText: 'Vaciar terminados' }).innerText()));
+  const n0 = (await b.sw.evaluate(() => chrome.storage.local.get('uispaSends'))).uispaSends.length;
+  const clearBtn = p.locator('.hcm-req-head button.hcm-req-ghost').nth(1);
+  await clearBtn.click();
+  t.ok(/Quitar 1 terminado/.test(await clearBtn.innerText()), 'pide confirmación diciendo cuántos');
+  await clearBtn.click();
+  await until(async () => (await b.sw.evaluate(() => chrome.storage.local.get('uispaSends'))).uispaSends.length === n0 - 1);
+  const left = (await b.sw.evaluate(() => chrome.storage.local.get('uispaSends'))).uispaSends;
+  t.eq(left.length, n0 - 1, 'quita solo uno');
+  t.ok(!left.some((e) => e.title === 'Hecha') && ['The Bear', 'Otra', 'Elsbeth'].every((x) => left.some((e) => e.title === x)), 'se queda lo que baja y lo que falló');
+  await until(async () => await p.locator('.hcm-req-head button', { hasText: 'Vaciar terminados' }).isDisabled());
+  t.ok(await p.locator('.hcm-req-head button', { hasText: 'Vaciar terminados' }).isDisabled(), 'sin terminados, el botón queda apagado');
   t.eq(b.errors.length, 0, 'sin errores en la página: ' + b.errors.join(' · '));
   await b.ctx.close();
 });

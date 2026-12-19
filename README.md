@@ -331,6 +331,9 @@ Las tres versiones salen del mismo código de `src/`; `scripts/build.js` les pon
 
 ## Novedades
 
+**5.0.5**
+- **🕘 Envíos:** «Vaciar» ahora es «Vaciar terminados» y solo quita los envíos terminados (los terminados, los que ya están en tu servidor y los que ya no aparecen en la descarga). Lo que sigue bajando o ha fallado se queda en la lista. El botón dice cuántos va a quitar y se apaga si no hay ninguno.
+
 **5.0.4**
 - Adiós al desplazamiento lateral de la página. La web de Hispashare da al cuerpo de la página el ancho de la ventana *incluida* la barra de desplazamiento vertical, así que con barras siempre visibles (Firefox en Mac con esa opción, Windows) se salía unos píxeles de lado.
 

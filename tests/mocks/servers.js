@@ -54,7 +54,7 @@ async function ds() {
         for (const raw of p.uri.split(',')) {
           const l = raw.replace(/%2C/g, ','); const f = l.split('|'); const hash = (f[4] || '').toUpperCase();
           const fail = l.includes('SIEMPRE') || (l.includes('FALLA') && !state.failed.has(hash)); if (fail) state.failed.add(hash);
-          state.tasks.push({ id: 'dbid_' + (++n), type: 'emule', title: decodeURIComponent(f[2]), size: f[3], status: fail ? 'error' : 'downloading', status_extra: fail ? { error_detail: 'unknown' } : null, additional: { detail: { uri: l, destination: p.destination || 'docker/data' }, transfer: { size_downloaded: Math.round(Number(f[3]) * 0.43) } } });
+          state.tasks.push({ id: 'dbid_' + (++n), type: 'emule', title: decodeURIComponent(f[2]), size: f[3], status: fail ? 'error' : l.includes('HECHO') ? 'finished' : 'downloading', status_extra: fail ? { error_detail: 'unknown' } : null, additional: { detail: { uri: l, destination: p.destination || 'docker/data' }, transfer: { size_downloaded: l.includes('HECHO') ? Number(f[3]) : Math.round(Number(f[3]) * 0.43) } } });
           state.log.push(`crear ${decodeURIComponent(f[2])} → ${fail ? 'error' : 'ok'}`);
         }
         return j(200, { success: true });

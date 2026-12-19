@@ -90,7 +90,13 @@
 
   api.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (msg?.action === "sends-list") { list().then((sends) => sendResponse({ ok: true, sends }), (e) => sendResponse({ ok: false, error: e.message })); return true; }
-    if (msg?.action === "sends-clear") { api.storage.local.remove(KEY).then(() => sendResponse({ ok: true })); return true; }
+    // «Vaciar terminados»: solo los que la página ve terminados (las descargas en
+    // marcha y las que fallaron se quedan)
+    if (msg?.action === "sends-clear") {
+      const ids = new Set(Array.isArray(msg.ids) ? msg.ids : []);
+      edit((l) => { for (let i = l.length - 1; i >= 0; i--) if (ids.has(l[i].id)) l.splice(i, 1); }).then(() => sendResponse({ ok: true }));
+      return true;
+    }
     if (msg?.action === "sends-remove") { edit((l) => { const i = l.findIndex((e) => e.id === msg.id); if (i >= 0) l.splice(i, 1); }).then(() => sendResponse({ ok: true })); return true; }
   });
   globalThis.__uispaSends = { record, list };
